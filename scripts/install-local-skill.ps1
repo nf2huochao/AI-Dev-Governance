@@ -36,7 +36,12 @@ foreach ($root in @($DiscoveryRoots + @($targetParent) | Select-Object -Unique))
     }
 }
 if($InspectOnly){
-    [ordered]@{installations=@($installations);conflict=($installations.Count -gt 1);read_only=$true;action='Report sources and versions; back up outside discovery roots only after explicit approval. No installation or migration performed.'}|ConvertTo-Json -Depth 4
+    $sourceVersion='UNKNOWN'
+    $sourceManifest=Join-Path $SourcePath 'runtime-files.json'
+    if(Test-Path -LiteralPath $sourceManifest -PathType Leaf){
+        try{$sourceVersion=([IO.File]::ReadAllText($sourceManifest,[Text.Encoding]::UTF8)|ConvertFrom-Json).package_version}catch{$sourceVersion='INVALID_MANIFEST'}
+    }
+    [ordered]@{source_path=$SourcePath;source_package_version=$sourceVersion;installations=@($installations);conflict=($installations.Count -gt 1);read_only=$true;action='Report sources and versions; verify the actually loaded SKILL.md path. Back up outside discovery roots only within an explicitly approved update. No installation or project migration performed.'}|ConvertTo-Json -Depth 4
     return
 }
 if ($duplicates.Count) { throw "DUPLICATE_SKILL_NAME: $($duplicates -join '; '). Back up the existing installation outside all Skill discovery folders before an explicit update; nothing was overwritten." }

@@ -107,6 +107,60 @@ try {
             Assert ($state.diagnostic -eq 'COMPLETED_STARTUP_SUMMARY_MISSING_OR_UNAPPROVED') 'Missing summary diagnostic was lost'
         } finally { Move-Item -LiteralPath $backup -Destination $savedSummary }
     }
+    Case 'business recovery ACK does not replace the team handshake' {
+        $original=[IO.File]::ReadAllText($eventsPath)
+        $taskAck=@{event='RECOVERY_ACK';project_id='resume-fixture';execution_id='E-1';task_id='T-1';role_id='BUILD_EXECUTOR';thread_id='thread-executor-example';evidence='synthetic/task-recovery-only'}
+        Write-Utf8 $eventsPath ($original+($taskAck|ConvertTo-Json -Compress)+"`n")
+        try {
+            $before=(Get-FileHash $eventsPath).Hash
+            $state=& (Join-Path $root 'scripts/get-onboarding-status.ps1') -ProjectPath $project -AsJson | ConvertFrom-Json
+            Assert ($state.stage -eq 'RESUME_RELAY' -and $state.current_task -eq 'T-1') ($state|ConvertTo-Json -Depth 5)
+            Assert (-not $state.may_start_mission -and (Get-FileHash $eventsPath).Hash -eq $before) 'Recovery granted authority or changed history'
+        } finally { Write-Utf8 $eventsPath $original }
+    }
+    Case 'conflicting current snapshot prevents resuming a stale logged task' {
+        $snapshot=Join-Path $g 'CURRENT_TASK.md'
+        Write-Utf8 $snapshot "# Current task`nTASK_ID: T-2`n"
+        try {
+            $before=(Get-FileHash $eventsPath).Hash
+            $state=& (Join-Path $root 'scripts/get-onboarding-status.ps1') -ProjectPath $project -AsJson | ConvertFrom-Json
+            Assert ($state.stage -eq 'RECONCILE_CURRENT_TASK' -and $state.task_consistency -eq 'MISMATCH') ($state|ConvertTo-Json -Depth 5)
+            Assert ($null -eq $state.current_task -and $state.last_logged_task -eq 'T-1') 'Stale task was presented as current'
+            Assert ($state.task_snapshots[0].task_ids[0] -eq 'T-2' -and -not $state.may_start_mission) 'Conflicting evidence was hidden or authenticated'
+            Assert ((Get-FileHash $eventsPath).Hash -eq $before) 'Status check repaired history'
+            Write-Utf8 $snapshot "# Current task`nTASK_ID: T-1`n## Historical context`nOld TASK-999 was retired.`n"
+            $state=& (Join-Path $root 'scripts/get-onboarding-status.ps1') -ProjectPath $project -AsJson | ConvertFrom-Json
+            Assert ($state.stage -eq 'RESUME_RELAY' -and $state.task_consistency -eq 'MATCH_UNVERIFIED') 'Historical mention created a false conflict'
+        } finally { Remove-Item -LiteralPath $snapshot }
+    }
+    Case 'legacy task heading and invalid history remain visible together' {
+        $snapshot=Join-Path $g 'CURRENT_TASK.md'
+        $original=[IO.File]::ReadAllText($eventsPath)
+        Write-Utf8 $snapshot "# Current Task`n`nFixture date. DEMO-M008-T130 / execution-current. Reported delivery only.`n`nOld DEMO-M008-T042 is historical.`n"
+        Write-Utf8 $eventsPath ($original+'{"event":"WORKING","status":"WORKING","project_id":"resume-fixture","task_id":"T-1"}'+"`n")
+        try {
+            $before=(Get-FileHash $eventsPath).Hash
+            $state=& (Join-Path $root 'scripts/get-onboarding-status.ps1') -ProjectPath $project -AsJson | ConvertFrom-Json
+            Assert ($state.stage -eq 'RECONCILE_CURRENT_TASK' -and $state.structure -eq 'INVALID' -and $state.diagnostic) ($state|ConvertTo-Json -Depth 5)
+            Assert ($state.task_snapshots[0].task_ids[0] -eq 'DEMO-M008-T130' -and $null -eq $state.current_task) 'Legacy current task was hidden or guessed'
+            Assert ((Get-FileHash $eventsPath).Hash -eq $before -and -not $state.may_start_mission) 'History or authority changed'
+        } finally { Write-Utf8 $eventsPath $original; Remove-Item -LiteralPath $snapshot }
+    }
+    Case 'onboarding exposes duplicate installations and source version read-only' {
+        $discovery=Join-Path $run 'isolated-skills'
+        foreach($name in @('current','old-test')){
+            $folder=Join-Path $discovery $name
+            New-Item -ItemType Directory -Path $folder -Force | Out-Null
+            Write-Utf8 (Join-Path $folder 'SKILL.md') "---`nname: ai-dev-governance`ndescription: Fixture`n---`n"
+        }
+        Write-Utf8 (Join-Path $discovery 'current/runtime-files.json') '{"package_version":"0.1.3"}'
+        $state=& (Join-Path $root 'scripts/get-onboarding-status.ps1') -ProjectPath $project -DiscoveryRoots $discovery -AsJson | ConvertFrom-Json
+        Assert ($state.stage -eq 'RESUME_RELAY' -and $state.installation.conflict -and $state.installation.read_only) ($state|ConvertTo-Json -Depth 5)
+        Assert ($state.installation.source_package_version -eq (Get-Content (Join-Path $root 'runtime-files.json') -Raw|ConvertFrom-Json).package_version) 'Source version not exposed'
+        Assert ($state.policy.checked_package_version -eq $state.installation.source_package_version -and $state.policy.checked_package_path -eq $root -and $state.policy.installed_package_version -eq $state.policy.checked_package_version) 'Policy source or legacy alias is inconsistent'
+        Assert (@($state.installation.installations|Where-Object package_version -eq 'UNKNOWN').Count -eq 1) 'Unknown old version hidden'
+        Assert (@(Get-ChildItem $discovery -Directory).Count -eq 2 -and -not $state.may_start_mission) 'Inspection installed or activated a Skill'
+    }
     Case 'latest incomplete recovery blocks stale completed handshake reuse' {
         $hello = ($events -split "`n" | Where-Object { $_ -match '"event":"BOOTSTRAP_HELLO"' } | Select-Object -First 1) | ConvertFrom-Json
         $hello.event='RECOVERY_HELLO'; $hello.execution_id='recovery-new'

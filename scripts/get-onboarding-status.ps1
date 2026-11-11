@@ -1,7 +1,22 @@
 ﻿[CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$ProjectPath, [switch]$AsJson)
+param([Parameter(Mandatory=$true)][string]$ProjectPath, [switch]$AsJson, [string[]]$DiscoveryRoots = @())
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'role-map-parser.ps1')
+# Read the current snapshot, not task IDs mentioned in its historical sections.
+# Legacy prose is only a candidate for reconciliation, never authenticated state.
+function Read-TaskSnapshot([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return }
+    $text = [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8)
+    $fields = [regex]::Matches($text, '(?im)^\s*(?:-\s*)?(?:Current Task|TASK_ID)\s*:\s*`?([^`\r\n]+)')
+    $ids = @($fields | ForEach-Object { $_.Groups[1].Value.Trim() } | Where-Object { Test-ConcreteRoleIdentity $_ } | Select-Object -Unique)
+    $format = 'explicit_field'
+    if (-not $fields.Count) {
+        $first = @($text -split '\r?\n' | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' } | Select-Object -First 1)
+        $ids = @([regex]::Matches(($first -join ''), '\b(?:TASK-\d+|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-T\d+)\b') | ForEach-Object Value | Select-Object -Unique)
+        $format = 'legacy_first_line'
+    }
+    [pscustomobject]@{file=(Split-Path -Leaf $Path);task_ids=@($ids);format=$format;authenticated=$false}
+}
 $result = [ordered]@{stage='CONFIRM_WORKSPACE'; structure='NOT_CHECKED'; may_start_mission=$false; next_action='请确认要使用的独立项目文件夹。'; diagnostic=$null}
 try {
     if (-not (Test-Path -LiteralPath $ProjectPath -PathType Container)) {
@@ -34,7 +49,19 @@ try {
                     $result.stage='VERIFY_COMMUNICATION'; $result.next_action='由 Codex 核实真实收发与回唤记录；发送成功不等于通信测试成功。'
                     $eventsPath=Join-Path $g 'RELAY_EVENTS.jsonl'
                     $events=@(Get-Content -LiteralPath $eventsPath -Encoding UTF8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
-                    $latest=@($events | Where-Object event -in @('BOOTSTRAP_HELLO','BOOTSTRAP_ACK','RECOVERY_HELLO','RECOVERY_ACK'))
+                    $contract=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../protocols/relay-contract.json')) | ConvertFrom-Json
+                    $formal=@($events | Where-Object { $_.event -notin $contract.control_events })
+                    $result['log_record_count']=$events.Count
+                    $result['last_logged_task']=if($formal.Count){$formal[-1].task_id}else{$null}
+                    $result['task_snapshots']=@(foreach($file in @('CURRENT_TASK.md','RELAY_STATE.md')) { Read-TaskSnapshot (Join-Path $g $file) })
+                    # RECOVERY_ACK is also used by older business tasks. A task-bound
+                    # acknowledgement cannot replace the team's HELLO/ACK execution.
+                    # Still select incomplete team recoveries: never fall back to an
+                    # older successful handshake when the new team recovery is open.
+                    $latest=@($events | Where-Object {
+                        $_.event -in @('BOOTSTRAP_HELLO','BOOTSTRAP_ACK') -or
+                        ($_.event -in @('RECOVERY_HELLO','RECOVERY_ACK') -and [string]::IsNullOrWhiteSpace([string]$_.task_id))
+                    })
                     if ($latest.Count) {
                         $last=$latest[-1]; $mode=if($last.event -like 'RECOVERY_*'){'Recovery'}else{'Initial'}
                         $null=& (Join-Path $PSScriptRoot 'check-bootstrap.ps1') -EventsPath $eventsPath -RoleMapPath $map -ExecutionId $last.execution_id -Mode $mode
@@ -54,8 +81,6 @@ try {
                                 $result.next_action='已保存标为获批的摘要。由 Codex 定位已有真实批准、通信及 MCP 证据，补齐缺项；不要重新要求规划或复制同一摘要。'
                             }
                         }
-                        $contract=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../protocols/relay-contract.json')) | ConvertFrom-Json
-                        $formal=@($events | Where-Object { $_.event -notin $contract.control_events })
                         $recordedException=($transport -eq 'MANUAL_COPY' -and -not [string]::IsNullOrWhiteSpace($override))
                         if ($registry.BootstrapState -eq 'COMPLETE' -or ($approved -and ($formal.Count -gt 0 -or $recordedException))) {
                             $result.stage='REPAIR_RECORDS'
@@ -113,6 +138,39 @@ try {
     if ($result.stage -ne 'VERIFY_COMMUNICATION') {
         $result.stage='REPAIR_RECORDS'; $result.next_action='请让 Codex 核查缺失资料、身份或工作区冲突，恢复并保留原记录，不要重新创建团队。'
     }
+}
+# Keep both sources visible. No file timestamp or task-number ordering can decide
+# which record is true, and a mismatch must not silently dispatch an old task.
+if ($result.Contains('task_snapshots')) {
+    $snapshotIds=@($result.task_snapshots | ForEach-Object { $_.task_ids } | Select-Object -Unique)
+    $logged=[string]$result.last_logged_task
+    $mismatch=($snapshotIds.Count -gt 1) -or ($snapshotIds.Count -gt 0 -and (-not $logged -or $snapshotIds[0] -ne $logged))
+    $result['task_consistency']=if($mismatch){'MISMATCH'}elseif($snapshotIds.Count){'MATCH_UNVERIFIED'}else{'SNAPSHOT_TASK_UNAVAILABLE'}
+    if($mismatch){
+        $result['current_task']=$null
+        $result['current_mission']=$null
+        $result['relay_status']=$null
+        $result['reconciliation_required']=$true
+        $result['context_authentication']='UNVERIFIED_CONFLICTING_RECORDS'
+        # Preserve a genuine communication/identity blocker as the primary stage.
+        if($result.stage -in @('RESUME_PROJECT','RESUME_RELAY','REVIEW_MISSION','RECONCILE_ACTIVE_PROJECT','REVIEW_PROJECT_EXCEPTION','REPAIR_RELAY')){
+            $result.stage='RECONCILE_CURRENT_TASK'
+            $result['next_owner']='CORE_ARCHITECT'
+            $result.next_action='事件日志与当前任务快照不一致。核对最新原生交接、用户批准和责任人，保留历史并记录恢复检查点；不要按旧任务重发，也不要编造缺失事件。原有日志错误仍须处理。'
+        }
+    }
+}
+# A package release does not update an installed Skill or a project's role copies.
+try {
+    $inspection=@{InspectOnly=$true}
+    if($DiscoveryRoots.Count){
+        $inspection.DiscoveryRoots=$DiscoveryRoots
+        $inspection.TargetPath=Join-Path $DiscoveryRoots[0] 'ai-dev-governance'
+    }
+    $result['installation']=& (Join-Path $PSScriptRoot 'install-local-skill.ps1') @inspection | ConvertFrom-Json
+    if($result.installation.conflict){$result.next_action+=' 检测到同名 Skill 安装，请核对本轮实际加载路径；不自动覆盖或迁移现役项目。'}
+}catch{
+    $result['installation_diagnostic']=$_.Exception.Message
 }
 if ($result.Contains('policy') -and $result.policy.status -ne 'MATCH') {
     $result.next_action += ' 请在任务边界核对规则版本差异，保留已有角色与历史；不要直接覆盖。'

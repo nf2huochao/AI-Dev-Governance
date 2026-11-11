@@ -94,7 +94,8 @@ OUTER_TASK_ID: NOT_A_ROUTING_TARGET
     $bootstrapEvents | Set-Content -LiteralPath $eventsPath -Encoding utf8
 
     $bootstrapOutput = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'scripts\check-bootstrap.ps1') -EventsPath $eventsPath -RoleMapPath $boundRoleMapPath -ExecutionId 'bootstrap-001' | Out-String
-    Assert-True ($bootstrapOutput -match 'actual_new_threads=2' -and $bootstrapOutput -match 'CORE_ARCHITECT_SOURCE=CURRENT_ORIGINAL_CONVERSATION') 'Bootstrap did not assert the two-thread current-context model'
+    $bootstrapExitCode = $LASTEXITCODE
+    Assert-True ($bootstrapExitCode -eq 0 -and $bootstrapOutput -match 'actual_new_threads=2' -and $bootstrapOutput -match 'CORE_ARCHITECT_SOURCE=CURRENT_ORIGINAL_CONVERSATION') "Bootstrap did not assert the two-thread current-context model; exit=$bootstrapExitCode; output=$bootstrapOutput"
 
     $thirdThreadEventsPath = Join-Path $artifactRoot 'RELAY_EVENTS-THIRD-THREAD.jsonl'
     $thirdThread = '{"event":"ROLE_THREAD_CREATED","project_id":"demo-project","execution_id":"bootstrap-001","role_id":"CORE_ARCHITECT","thread_id":"thread-core-new","binding_mode":"CREATED_THREAD","creation_mode":"ENSURE","evidence":"unexpected-create-result"}'

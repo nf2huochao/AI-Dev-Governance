@@ -86,7 +86,7 @@ MCP_PLATFORM_EVIDENCE: VERIFIED
         McpEvidencePath = $mcpEvidence
         ApprovedSummaryPath = $approvedSummary
     }
-    Assert-True ([bool]($manualEvidenceOutput -match 'PLATFORM_EVIDENCE_ORIGIN_UNVERIFIABLE|MANUAL_REQUIRED|RAW_PLATFORM_EVIDENCE_REQUIRED')) 'Manually written platform evidence was accepted as authenticated'
+    Assert-True ([bool]($manualEvidenceOutput -match 'PLATFORM_EVIDENCE_ORIGIN_UNVERIFIABLE|MANUAL_REQUIRED|RAW_PLATFORM_EVIDENCE_REQUIRED')) "Manual evidence check returned an unexpected result: $manualEvidenceOutput"
 
     $missingApprovalOutput = Invoke-ExpectedFailure -ScriptPath (Join-Path $root 'scripts\check-startup-readiness.ps1') -Arguments @{
         RoleMapPath = $roleMapPath

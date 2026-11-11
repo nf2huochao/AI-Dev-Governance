@@ -22,6 +22,7 @@ description: Use when the user requests an AI Dev Governance team for a ChatGPT 
 这是给 Codex 的操作规程，不要把内部命令、模板填空、线程 ID 或哈希工作交给普通用户。
 只读进度入口：scripts/get-onboarding-status.ps1；它不创建角色、不写文件、不放行 Mission。
 已有获批摘要就复用，记录为完成的项目先核对真实批准和当前任务后恢复；不把“继续”重新变成项目规划。治理身份或历史日志丢失时恢复原记录，不通过初始化生成替代身份或空日志。
+恢复结果同时列出日志任务、当前快照与安装来源；冲突时先核对原始交接，不自动挑选编号最大的任务。规则已发布、已安装、项目已采用须分别说明。
 
 ## 用户交互
 
@@ -54,6 +55,7 @@ EXPECTED_NEW_CODEX_THREADS = 2；只有原始初始化创建两个角色，恢�
 - [Build Executor / 执造者](roles/build-executor.md)：唯一正式业务代码写入者；测试、Commit、HANDOFF，但不能验收自己的工作。
 
 只加载当前角色和当前步骤需要的协议。MCP 只属于外参师独立审查，不是 Agent 消息总线。
+用户明确改变派单或职责时，按原始批准的范围执行并在现有决定/当前状态中注明实施与独立审查责任；不把本次授权推广为永久改制，也不让实现者验收自己。具体处理见 protocols/review-protocol.md。
 生产、真实业务数据写入、凭据、不可逆操作、付费、公开发布和冻结架构变更由 Human Governor 决定。
 
 ## 接力和证据边界

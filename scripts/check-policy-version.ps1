@@ -19,5 +19,7 @@ foreach ($name in @('core-architect','mission-planner','build-executor','externa
     if ((Get-FileHash -LiteralPath (Join-Path $root "roles/$name.md")).Hash -ne $hash) { $changed += $name }
 }
 $status = if (-not $recorded) { 'LEGACY_UNTRACKED' } elseif ($missing.Count) { 'METADATA_INCOMPLETE' } elseif ($modified.Count) { 'LOCALLY_MODIFIED' } elseif ($recorded -ne $current -or $changed.Count) { 'VERSION_DIFFERENCE' } else { 'MATCH' }
-$result = [ordered]@{status=$status;project_policy_version=$recorded;installed_package_version=$current;changed_upstream_roles=@($changed);locally_modified_roles=@($modified);missing_provenance_roles=@($missing);read_only=$true;may_start_mission=$false}
+# Preserve the old JSON key for callers; it was always the checked package's
+# version, not proof of installation. New callers should use checked_package_*.
+$result = [ordered]@{status=$status;project_policy_version=$recorded;checked_package_version=$current;checked_package_path=$root;installed_package_version=$current;changed_upstream_roles=@($changed);locally_modified_roles=@($modified);missing_provenance_roles=@($missing);read_only=$true;may_start_mission=$false}
 if ($AsJson) { $result | ConvertTo-Json -Depth 3 } else { Write-Output "Policy version: $status; compare at the task boundary; preserve local changes, bindings and history. No migration performed." }

@@ -119,3 +119,5 @@ PASS 后检查 Mission 剩余工作：有真实工作则继续派发；全部满
 8. 基础通信通过后，等待 External Advisor 规划摘要和 Core Architect 的正式 Mission。
 
 已有项目再次调用 Skill 时先读当前 Mission、TASK 与接力记录；不重新发送初始化 ACK。恢复握手只响应明确的 `RECOVERY_HELLO`，使用对应的 `RECOVERY_ACK` 和原执行标识。
+
+用户直接改变本轮分工时，遵循 protocols/review-protocol.md 的“用户直接改变本轮分工”：说明实现和独立审查归属，记录已有批准；不要把用户要求你亲自实现后的自查当成独立 PASS。人工派单期间不恢复自动派单或催办。
