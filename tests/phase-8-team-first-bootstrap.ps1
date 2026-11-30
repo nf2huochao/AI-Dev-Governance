@@ -26,7 +26,7 @@ Assert-True ($onboarding -match 'CORE_ARCHITECT_SOURCE = CURRENT ORIGINAL CONVER
 Assert-True ($onboarding -match 'BOOTSTRAP_STATE.*ACTIVE' -and $onboarding -match 'BOOTSTRAP_STATE.*COMPLETE') 'Skill must define Bootstrap as a Core Architect state transition'
 Assert-True ($skill -match 'TEAM-FIRST') 'Skill must define the team-first startup order'
 Assert-True ($onboarding -match 'CORE_ARCHITECT' -and $onboarding -match 'BOOTSTRAP_HELLO' -and $onboarding -match 'BOOTSTRAP_ACK') 'Onboarding must require the two bootstrap HELLO/ACK checks'
-Assert-True ($onboarding -match '通信经原始证据核实后，才转 ChatGPT') 'Communication must be verified before project planning'
+Assert-True ($onboarding -match '通信经原始证据核实后，(?:才转 ChatGPT|确认项目目标)') 'Communication must be verified before project planning'
 Assert-True ($onboarding -match '不能创建第二个 Core Architect') 'Onboarding must prevent a second Core Architect'
 Assert-True ($onboarding -match '无需每一步再自然语言询问') 'Onboarding must not require confirmation after every role or routine message'
 foreach ($field in @('PROJECT_ID', 'ROLE_ID', 'THREAD_ID', 'TASK_ID', 'EXECUTION_ID', 'OUTER_TASK_ID')) {

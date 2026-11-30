@@ -1,5 +1,13 @@
 # 更新说明 / Changelog
 
+## v0.1.7 · 2026-11-30（减负与无人值守体验升级，公开测试）
+
+- 取消强制 ChatGPT MCP 启动阻断：`check-startup-readiness.ps1` 中 `-McpEvidencePath` 改为可选，外参师升级为可选的本地跨工具只读审查（如 Claude Code / Gemini CLI 直接读 `git diff`）或可选 MCP。
+- 正式打通「挂起不卡死（Park & Pivot）」机制：新增 `.ai-governance/PENDING-HUMAN-APPROVALS.md`（《等你回来批》清单），状态机与 `check-relay.ps1` 支持 `ESCALATE → DISPATCH` 通过 `parked_ref` + `parked_task_id` 合法切去推进其他无依赖任务，同时禁止借此偷偷重启原挂起任务；启动时一次性约定免打扰安全授权边界。
+- 修复 `check-relay.ps1` 循环内对每条严格事件重复调用 `check-role-bindings.ps1` 的性能缺陷，改为单次校验；补充活跃状态文件瘦身规则。
+- 重构中英文 README 首屏与首次使用指南，面向已在用 Codex 连续开发的开发者，突出可见三对话接力、离开电脑不停工与独立验收。
+- 审查返工：跨任务保留挂起记录，核对同一 Mission、登记行和对应处置证据，禁止未处置即恢复或结项；恢复 Windows PowerShell 5.1 所需的中文脚本编码；统一启动条件、双语版本、授权边界与实际只读审查要求。
+
 ## v0.1.6 · 2026-11-12（公开测试）
 
 - 修复恢复入口将旧任务的 RECOVERY_ACK 误认作团队初始化握手；未完成的新团队握手仍保持阻断。

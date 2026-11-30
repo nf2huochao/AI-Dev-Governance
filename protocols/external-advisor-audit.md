@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-本协议定义 External Advisor 如何脱离普通接力，使用 MCP 读取真实工程证据，验证其他角色的 Claim，并向 Human Governor 和/或 Core Architect 提供 Advisory。
+本协议定义 External Advisor 如何脱离普通接力，使用已核实的只读权限（本地跨工具或可选 MCP）或用户批准的证据材料，验证其他角色的 Claim，并向 Human Governor 和/或 Core Architect 提供 Advisory。证据材料审查不证明实际连接或完整工程可见性。
 
 核心原则：**The advisor observes the system, but does not run it.**
 
@@ -47,7 +47,7 @@ External Advisor 不通过 MCP 直接给其他角色派任务，也不通过 MCP
 Claim
   ↓ define falsifiable question
 Evidence
-  ↓ MCP reads real engineering state
+  ↓ inspect authorized engineering evidence
 Counter Evidence
   ↓ seek disconfirming facts
 Root Cause
@@ -70,7 +70,7 @@ Question: Can a clean run execute the real path without the test-only fixture?
 
 ## 6. Evidence
 
-External Advisor 可通过 MCP 读取：
+External Advisor 可通过经核实的只读接入或获批材料审查：
 
 - 当前工作区和文件；
 - Git status、Commit、Diff；

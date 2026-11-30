@@ -12,8 +12,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$PlatformEvidencePath,
 
-    [Parameter(Mandatory = $true)]
-    [string]$McpEvidencePath,
+    [string]$McpEvidencePath = '',
 
     [string]$ApprovedSummaryPath = '',
 
@@ -24,8 +23,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-foreach ($path in @($RoleMapPath, $EventsPath, $PlatformEvidencePath, $McpEvidencePath)) {
+foreach ($path in @($RoleMapPath, $EventsPath, $PlatformEvidencePath)) {
     if (-not (Test-Path -LiteralPath $path)) { throw "STARTUP_EVIDENCE_NOT_FOUND: $path" }
+}
+$hasMcpEvidence = -not [string]::IsNullOrWhiteSpace($McpEvidencePath)
+if ($hasMcpEvidence -and -not (Test-Path -LiteralPath $McpEvidencePath)) {
+    throw "STARTUP_EVIDENCE_NOT_FOUND: $McpEvidencePath"
 }
 if ([string]::IsNullOrWhiteSpace($ApprovedSummaryPath)) {
     throw 'APPROVED_SUMMARY_REQUIRED: standalone startup readiness checks must include the user-approved startup summary'
@@ -43,9 +46,14 @@ if (-not [string]::IsNullOrWhiteSpace($ApprovedSummaryPath)) {
 }
 
 $platformRaw = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $PlatformEvidencePath), [Text.Encoding]::UTF8)
-$mcpRaw = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $McpEvidencePath), [Text.Encoding]::UTF8)
-if ([string]::IsNullOrWhiteSpace($platformRaw) -or [string]::IsNullOrWhiteSpace($mcpRaw)) {
-    throw 'STARTUP_EVIDENCE_EMPTY: preserve the original platform and MCP records for independent review'
+if ([string]::IsNullOrWhiteSpace($platformRaw)) {
+    throw 'STARTUP_EVIDENCE_EMPTY: preserve the original platform records for independent review'
+}
+if ($hasMcpEvidence) {
+    $mcpRaw = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $McpEvidencePath), [Text.Encoding]::UTF8)
+    if ([string]::IsNullOrWhiteSpace($mcpRaw)) {
+        throw 'STARTUP_EVIDENCE_EMPTY: preserve the original platform and external-advisor records for independent review'
+    }
 }
 
 . (Join-Path $PSScriptRoot 'role-map-parser.ps1')
@@ -69,7 +77,9 @@ $required = @{
     relay_events_sha256 = (Get-EvidenceSha256 $EventsPath)
     approved_summary_sha256 = (Get-EvidenceSha256 $ApprovedSummaryPath)
     platform_evidence_sha256 = (Get-EvidenceSha256 $PlatformEvidencePath)
-    mcp_evidence_sha256 = (Get-EvidenceSha256 $McpEvidencePath)
+}
+if ($hasMcpEvidence) {
+    $required['mcp_evidence_sha256'] = (Get-EvidenceSha256 $McpEvidencePath)
 }
 foreach ($name in $required.Keys) {
     if (-not ($authorization.PSObject.Properties.Name -contains $name) -or [string]$authorization.$name -ne [string]$required[$name]) {
@@ -78,17 +88,20 @@ foreach ($name in $required.Keys) {
 }
     $receiptStatus = 'STRUCTURALLY_MATCHED_UNAUTHENTICATED'
 }
+$advisorMode = if ($hasMcpEvidence) { 'EXTERNAL_EVIDENCE_PROVIDED' } else { 'OPTIONAL_NOT_CONFIGURED' }
 $result = [ordered]@{
     status = 'MANUAL_REQUIRED'
     structure = 'VALID'
     project_id = $roleMap.ProjectId
     execution_id = $ExecutionId
     mode = $Mode
+    mcp_required = $false
+    external_advisor_mode = $advisorMode
     receipt = $receiptStatus
     platform_attestation = $false
     authorization_authenticated = $false
     may_start_mission = $false
-    next_action = 'Core Architect must inspect actual platform and MCP records, show the user what was verified, and obtain or locate their actual authorization in the conversation. A JSON receipt cannot grant permission.'
+    next_action = 'Core Architect must inspect actual platform communication records, show the user what was verified, and obtain or locate their actual authorization in the conversation. External Advisor (local cross-tool CLI or MCP) is optional and does not block startup.'
 }
 if ($AsJson) { $result | ConvertTo-Json; return }
 Write-Output ($result | ConvertTo-Json -Compress)

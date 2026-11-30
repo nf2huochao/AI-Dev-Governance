@@ -109,6 +109,7 @@ $sources = [ordered]@{
     'RELAY_EVENTS.jsonl'='governance/RELAY_EVENTS.template.jsonl'
     'DECISIONS.md'='governance/DECISIONS.template.md'
     'ARCHITECTURE-NO-GO.md'='governance/ARCHITECTURE-NO-GO.template.md'
+    'PENDING-HUMAN-APPROVALS.md'='governance/PENDING-HUMAN-APPROVALS.template.md'
     'ROLE-MAP.md'='governance/ROLE-MAP.template.md'
     'START-HERE.md'='governance/START-HERE.template.md'
     'roles/external-advisor.md'='roles/external-advisor.md'
@@ -147,8 +148,10 @@ foreach ($relative in $pending.Keys) {
     $created.Add($relative)
 }
 $startupReadiness = 'MANUAL_REQUIRED'
-if ($formal -and $BootstrapExecutionId -and $PlatformEvidencePath -and $McpEvidencePath) {
-    $readiness = & (Join-Path $PSScriptRoot 'check-startup-readiness.ps1') -RoleMapPath $roleMapPath -EventsPath (Join-Path $targetRoot 'RELAY_EVENTS.jsonl') -ExecutionId $BootstrapExecutionId -PlatformEvidencePath $PlatformEvidencePath -McpEvidencePath $McpEvidencePath -ApprovedSummaryPath $summaryDestination -HumanAuthorizationPath $HumanAuthorizationPath -AsJson | ConvertFrom-Json
+if ($formal -and $BootstrapExecutionId -and $PlatformEvidencePath) {
+    $readyArgs = @{ RoleMapPath=$roleMapPath; EventsPath=(Join-Path $targetRoot 'RELAY_EVENTS.jsonl'); ExecutionId=$BootstrapExecutionId; PlatformEvidencePath=$PlatformEvidencePath; ApprovedSummaryPath=$summaryDestination; HumanAuthorizationPath=$HumanAuthorizationPath; AsJson=$true }
+    if ($McpEvidencePath) { $readyArgs['McpEvidencePath'] = $McpEvidencePath }
+    $readiness = & (Join-Path $PSScriptRoot 'check-startup-readiness.ps1') @readyArgs | ConvertFrom-Json
     $startupReadiness = $readiness.status
 }
 Write-Output "Initialized governance at $targetRoot"

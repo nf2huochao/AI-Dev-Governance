@@ -55,7 +55,9 @@
 - 明确缺陷且仍属当前 TASK：发起一次针对性 REWORK。
 - 同一根因连续失败、重大架构冲突、无法判断或任务超出 Mission：ESCALATE 给天枢核。
 - 缺真实前置条件、外部环境、授权或必要工程证据：BLOCKED，并写清阻断条件。
-- 涉及生产、真实数据、真实凭据、不可逆操作、付费或正式发布：停止该分支，登记 Human-only Decision。
+- 涉及生产、真实数据、真实凭据、不可逆操作、付费或正式发布：停止该分支，将其登记到 `.ai-governance/PENDING-HUMAN-APPROVALS.md`（Human Decision Queue）。
+- **挂起不卡死（Park & Pivot）**：当某个 TASK 因等待人类批准而 `ESCALATE` 时，若当前 Mission 中仍有不依赖该决定且不冲突文件的其他独立任务，可在 `DISPATCH` 新任务时附带 `parked_ref`（指向 `.ai-governance/PENDING-HUMAN-APPROVALS.md`）与 `parked_task_id`（被挂起的原任务 ID）。按 relay-protocol.md 核对待批清单及真实决定；恢复需 `resolution_ref`，明确取消需 `PARKED_TASK_CANCELLED`。待批任务未处置前不结束或切换 Mission。
+- 保持 `RELAY_STATE.md` 与 `CURRENT_MISSION.md` 只记录当前活跃快照，已完成历史定期归档并通过索引引用，防止文档膨胀导致记账脱节。
 
 ## Silence Rules
 
@@ -116,7 +118,7 @@ PASS 后检查 Mission 剩余工作：有真实工作则继续派发；全部满
 5. 你只在 Core Architect 的 Mission 内规划、派发和验收；
 6. 你不写代码、不修改治理决定、不自己 PASS；
 7. Build Executor 是唯一正式业务代码写入者；
-8. 基础通信通过后，等待 External Advisor 规划摘要和 Core Architect 的正式 Mission。
+8. 基础通信通过后，等待用户批准的项目启动摘要和 Core Architect 的正式 Mission（外参师接入为可选，不阻断开工）。
 
 已有项目再次调用 Skill 时先读当前 Mission、TASK 与接力记录；不重新发送初始化 ACK。恢复握手只响应明确的 `RECOVERY_HELLO`，使用对应的 `RECOVERY_ACK` 和原执行标识。
 

@@ -75,6 +75,17 @@ $usedExecutions = @{}
 $evidenceLinkedTasks = 0
 $legacyFormalEvents = 0
 $closedMissions = @{}
+$bindingsChecked = $false
+$parkedTasks = @{}
+
+function Check-ParkedResolution($Event, $Task, [int]$Number, [string]$Decision) {
+    Check-Reference $Event 'resolution_ref' $Number -TaskArtifact
+    $record = [IO.File]::ReadAllText((Join-Path $project $Event.resolution_ref), [Text.Encoding]::UTF8)
+    if ($Event.mission_id -ne $Task.MissionId -or (Get-RoleMapField $record 'DECISION') -ne $Decision) {
+        throw "PARKED_RESOLUTION_MISMATCH: $($Task.TaskId) requires $Decision in its original Mission"
+    }
+    if (-not (Get-RoleMapField $record 'HUMAN_DECISION_REF')) { throw 'PARKED_HUMAN_DECISION_REF_REQUIRED' }
+}
 
 foreach ($line in $lines) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
@@ -95,10 +106,23 @@ foreach ($line in $lines) {
         if ($event.event -eq 'MISSION_COMPLETE') {
             if ($previous -ne 'PASS' -or $event.role_id -ne 'MISSION_PLANNER' -or $event.mission_id -ne $active.MissionId -or $closedMissions.ContainsKey([string]$event.mission_id)) { throw 'MISSION_COMPLETION_INVALID: completion requires the current reviewed PASS and a unique Planner report' }
             if (-not $registry) { throw 'MISSION_COMPLETION_REQUIRES_ROLE_MAP' }
+            if (@($parkedTasks.Values | Where-Object MissionId -eq $event.mission_id).Count) { throw 'MISSION_HAS_PENDING_PARKED_TASKS' }
             $planner = @($registry.Rows | Where-Object RoleId -eq 'MISSION_PLANNER')[0]
             if ($planner.BindingStatus -ne 'BOUND' -or $event.thread_id -ne $planner.ThreadId) { throw 'RELAY_ROLE_THREAD_MISMATCH: mission completion' }
             Check-Reference $event 'evidence_ref' $count
             $closedMissions[[string]$event.mission_id] = $true
+        }
+        if ($event.event -eq 'PARKED_TASK_CANCELLED') {
+            Require-Text $event 'task_id' $count
+            Require-Text $event 'mission_id' $count
+            if (-not $parkedTasks.ContainsKey([string]$event.task_id)) { throw 'PARKED_TASK_NOT_FOUND' }
+            if (-not $registry -or $event.role_id -ne 'MISSION_PLANNER') { throw 'PARKED_CANCELLATION_REQUIRES_PLANNER' }
+            $planner = @($registry.Rows | Where-Object RoleId -eq 'MISSION_PLANNER')[0]
+            if ($planner.BindingStatus -ne 'BOUND' -or $event.thread_id -ne $planner.ThreadId) { throw 'RELAY_ROLE_THREAD_MISMATCH: parked cancellation' }
+            Check-Reference $event 'evidence_ref' $count
+            Check-ParkedResolution $event $parkedTasks[[string]$event.task_id] $count 'CANCELLED'
+            $parkedTasks.Remove([string]$event.task_id)
+            $closedTasks[[string]$event.task_id] = $true
         }
         $controlCount++
         continue
@@ -125,7 +149,10 @@ foreach ($line in $lines) {
     }
     if ($strictMode) {
         if (-not $registry) { throw 'ROLE_MAP_REQUIRED_FOR_STRICT_RELAY' }
-        $null = & (Join-Path $PSScriptRoot 'check-role-bindings.ps1') -RoleMapPath $mapPath
+        if (-not $bindingsChecked) {
+            $null = & (Join-Path $PSScriptRoot 'check-role-bindings.ps1') -RoleMapPath $mapPath
+            $bindingsChecked = $true
+        }
         Require-Text $event 'thread_id' $count
         Require-Text $event 'schema_version' $count
         Check-Reference $event 'evidence_ref' $count
@@ -164,8 +191,38 @@ foreach ($line in $lines) {
         if ($closedMissions.ContainsKey($context.MissionId)) { throw 'MISSION_ALREADY_COMPLETED: obtain a new approved Mission instead of manufacturing tasks' }
         if ($closedTasks.ContainsKey($context.TaskId)) { throw "TASK_ALREADY_COMPLETED: $($context.TaskId); a completed TASK must not be silently reopened" }
         if ($usedExecutions.ContainsKey($context.ExecutionId)) { throw "EXECUTION_ALREADY_USED: $($context.ExecutionId); retries and new tasks need a distinct execution" }
+        $hasResolution = -not [string]::IsNullOrWhiteSpace([string]$event.resolution_ref)
+        $hasParked = -not [string]::IsNullOrWhiteSpace([string]$event.parked_ref)
+        if ($parkedTasks.Count -and $context.MissionId -ne $active.MissionId) { throw 'MISSION_HAS_PENDING_PARKED_TASKS' }
+        if ($hasParked -and $previous -ne 'ESCALATE') { throw 'PARKING_REQUIRES_ESCALATE' }
+        if ($hasParked -and $hasResolution) { throw 'PARK_OR_RESOLVE_REQUIRED: record one transition at a time' }
+        if ($parkedTasks.ContainsKey($context.TaskId)) {
+            if ($previous -eq 'ESCALATE') { throw 'RESOLVE_CURRENT_ESCALATION_FIRST' }
+            if (-not $hasResolution) { throw "PARKED_TASK_REQUIRES_RESOLUTION: $($context.TaskId)" }
+            Check-ParkedResolution $event $parkedTasks[$context.TaskId] $count 'APPROVED'
+            $parkedTasks.Remove($context.TaskId)
+        }
         if ($previous -eq 'ESCALATE') {
-            Require-Text $event 'resolution_ref' $count
+            if (-not $hasResolution -and -not $hasParked) {
+                throw "Event $count missing or empty resolution_ref (or parked_ref for park-and-pivot)"
+            }
+            if ($hasParked -and -not $hasResolution) {
+                Require-Text $event 'parked_task_id' $count
+                if ([string]$event.parked_task_id -ne $active.TaskId) {
+                    throw "PARKED_TASK_MISMATCH: expected $($active.TaskId), got $($event.parked_task_id) at event $count"
+                }
+                if ($context.TaskId -eq $active.TaskId) {
+                    throw "PARKED_TASK_CANNOT_SELF_DISPATCH: $($context.TaskId) requires resolution_ref to resume"
+                }
+                if ($context.MissionId -ne $active.MissionId) { throw 'PARKED_MISSION_MISMATCH' }
+                Check-Reference $event 'parked_ref' $count
+                $queuePath = Join-Path $project '.ai-governance/PENDING-HUMAN-APPROVALS.md'
+                if ([IO.Path]::GetFullPath((Join-Path $project $event.parked_ref)) -ne $queuePath) { throw 'PARKED_QUEUE_REQUIRED' }
+                $queue = [IO.File]::ReadAllText($queuePath, [Text.Encoding]::UTF8)
+                $taskPattern = [regex]::Escape($active.TaskId)
+                if ($queue -notmatch "(?m)^\|\s*[^|\r\n]+\|\s*$taskPattern\s*\|") { throw 'PARKED_TASK_NOT_REGISTERED' }
+                $parkedTasks[$active.TaskId] = $active
+            }
         }
         $usedExecutions[$context.ExecutionId] = $true
         $active = $context
@@ -193,7 +250,7 @@ if ($formalCount -eq 0) {
     return
 }
 
-$completion = if ($previous -eq 'PASS') { 'true' } else { 'false' }
+$completion = if ($previous -eq 'PASS' -and -not $parkedTasks.Count) { 'true' } else { 'false' }
 $waiting = if ($previous -eq 'DISPATCH') { '; runtime_state=WAITING_ACK' } else { '' }
 $evidenceStatus = if ($legacyFormalEvents -eq 0) { 'LOCAL_LINKS_VALID' } else { 'LEGACY_EVIDENCE_GAP' }
-Write-Output "Relay validation: PASS (structure valid; events=$count; formal_events=$formalCount; completed_tasks=0; declared_tasks=$completedTasks; evidence_linked_tasks=$evidenceLinkedTasks; evidence_status=$evidenceStatus; platform_attestation=false; final_state=$previous; structural_completion=$completion$waiting; validation_source=$validationSource)"
+Write-Output "Relay validation: PASS (structure valid; events=$count; formal_events=$formalCount; completed_tasks=0; declared_tasks=$completedTasks; evidence_linked_tasks=$evidenceLinkedTasks; pending_parked_tasks=$($parkedTasks.Count); evidence_status=$evidenceStatus; platform_attestation=false; final_state=$previous; structural_completion=$completion$waiting; validation_source=$validationSource)"

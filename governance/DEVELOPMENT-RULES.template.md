@@ -22,7 +22,7 @@
 - Verify `PROJECT_ID`, `ROLE_ID`, `THREAD_ID` and the native communication target handle before messaging. These are separate fields; `TASK_ID`, `EXECUTION_ID` and `OUTER_TASK_ID` are never message targets.
 - The formal `RELAY_EVENTS.jsonl` starts empty. Record only real platform events, with a real `EXECUTION_ID`; examples are not runtime history.
 - Complete both `BOOTSTRAP_HELLO → BOOTSTRAP_ACK` checks before planning, Mission or business-code changes.
-- Run `check-startup-readiness.ps1` and preserve the original platform/MCP records before publishing the first Mission. The checker must not authenticate hand-written JSON, `VERIFIED_BY_PLATFORM`, message IDs or send-tool success; when no native evidence verifier exists, remain `MANUAL_REQUIRED`.
+- Run `check-startup-readiness.ps1` and preserve the original platform communication and human approval records before publishing the first Mission. External review and MCP are optional for startup; verify the actual evidence if used. The checker must not authenticate hand-written JSON, `VERIFIED_BY_PLATFORM`, message IDs or send-tool success; when no native evidence verifier exists, remain `MANUAL_REQUIRED`.
 - Normal relay uses `SEND → YIELD → WAKE → ACT`.
 - No polling. Work on events.
 - After a boundary send, persist its real return and end the turn; wait_threads, cursors and zero-time snapshots are not YIELD. An Executor ACK still permits its own task work.

@@ -1,32 +1,27 @@
-# 外参师的工程只读连接
+# 外参师独立审查接入指南（可选，不阻断启动）
 
-MCP 在本 Skill 中仅供 ChatGPT 外参师独立审查工程证据，不用于三个 Codex 角色的日常通信。
+外参师（External Advisor）负责从开发接力链之外提供第二视角，在关键阶段、连续返工或重大架构分歧时独立读取真实工程证据。
 
-## 你需要做什么
+**V0.1.7 起，外参师不再作为三对话团队启动的强制前置门槛。** 你可以先直接用「天枢核 + 司策令 + 执造者」三个可见 Codex 对话把项目跑起来，需要外部交叉审查时再按下面任意一种方式接入。
 
-先让天枢核检查当前平台实际可用的连接能力，再给你对应操作说明。
-不同账号、客户端和连接器提供的入口与权限可能不同；本 Skill 不假设存在统一的“连接当前项目”按钮，
-也未证明所有 ChatGPT Plus 用户都有相同的 MCP 能力。
+## 推荐方式：本地跨工具只读审查（无需 MCP）
 
-在 ChatGPT 外参师对话中，仅按实际界面完成必要授权。授权前检查项目与读取范围。
-不要在聊天、Git 或公开反馈里提交 Token、API Key、Cookie 或密码。
+如果你本机安装了另一款 AI 命令行工具（例如 **Claude Code CLI** 或 **Gemini CLI**），用不同模型互相审查代码最直接、门槛最低，且**不需要配置任何 MCP**：
 
-随后天枢核应根据已确认的项目目录生成一段包含实际 `PROJECT_ID`、`PROJECT_PATH` 的完整核验文字，再交给你复制到本项目外参师对话；你不需要自己填写路径或内部标识。外参师须通过连接实际读取本项目的 `.ai-governance/ROLE-MAP.md` 和 `.ai-governance/CURRENT_PHASE.md`，返回读取结果及原始工具引用。不要只说“连接成功”。
+1. 先在所用工具的实际权限设置中限制项目访问为只读，禁用写文件和任意命令执行权限，并确认作用范围为批准的项目。仅凭提示词中的“不修改文件”不能建立只读权限。
+2. 若无法核实实际只读权限，由项目团队准备经用户批准可共享的差异、任务合同、测试结果及相关证据，脱敏后交给独立顾问阅读，不开放正式工作区。审查材料缺失时明确结论的覆盖范围；本地工具也可能将上下文发送给服务提供方，按用户批准范围共享。
+3. 审查结果整理为 `ADVISORY`（Claim / Evidence / Counter Evidence / Root Cause / Advisory）交回天枢核或 Human Governor 决策。
 
-成功时，天枢核应核对返回的实际项目路径、项目标识与文件内容是否相符，并保留脱敏原始引用。
-仅显示“连接已保存”、重复用户给出的路径，或两个路径字符串相等，都不能证明工程读取成功。
+## 可选方式：通过 MCP 连接外部只读顾问
 
-## 不成功时
+如果你希望使用网页端或远程外参师通过 MCP 读取本地工程证据：
 
-连接到错误项目：报告 `MCP_TARGET_MISMATCH`，停止读取，让天枢核指导你按现有连接器能力切换，不能修改别的项目。上传文件可供人工审查，但不能证明 MCP 已切换。
-没有入口、未授权或无法返回可核实文件：标记 MANUAL_REQUIRED / MCP_CAPABILITY_GAP，并说明缺哪项能力。
-路径不符属于 MCP_TARGET_MISMATCH。不要反复安装连接器、购买服务或扩大权限来试错。
-
-可以先准备脱敏审查材料，但不能把手工材料说成 MCP 已通过；当前正式启动条件仍要求真实连接核验。
-外参师不写业务代码、不派普通任务，也不替用户批准高风险操作。
+1. MCP 仅供外参师独立审查，**不用于**三个 Codex 角色之间的日常通信。
+2. 先让天枢核运行 `scripts/get-advisor-connection-request.ps1 -ProjectPath <workspace>`，生成包含精确 `PROJECT_ID` 和 `PROJECT_PATH` 的核验文字。
+3. 外参师通过只读连接实际读取本项目的 `.ai-governance/ROLE-MAP.md` 和 `.ai-governance/CURRENT_PHASE.md` 并返回原始工具引用；若路径不符则报告 `MCP_TARGET_MISMATCH` 并停止读取。
+4. 不要在聊天、Git 或公开反馈里粘贴 Token、API Key、Cookie 或密码。
 
 ## 给 Codex 的辅助说明
 
-scripts/check-mcp-target.ps1 只比较 ExpectedProjectPath 与 ObservedProjectPath，
-MCP_TARGET_MATCH 只是路径结构检查，不认证连接、权限、消息来源或读取内容。
-具体实际读取证据与用户授权应由可访问平台记录的启动对话核实，不能自填 PASS。
+- `scripts/check-startup-readiness.ps1` 中 `-McpEvidencePath` 已改为可选参数；未配置外部审查证据时不会阻断团队启动。
+- `scripts/check-mcp-target.ps1` 只做路径结构比对，不能代替真实读取证据。

@@ -49,7 +49,7 @@ Risk if Deferred:
 - `REWORK`：只做记录中明确的最小修正；
 - `REPLAN`：由天枢核重新定义 Mission/TASK；
 - `CLOSE`：证明路线不应继续，写入 NO-GO 或 Closed Decision；
-- `WAIT-HUMAN`：等待授权，不盲试；不依赖该决定的其他任务可以继续。
+- `WAIT-HUMAN`：将待拍板事项登记到 `.ai-governance/PENDING-HUMAN-APPROVALS.md`，不盲试；若当前 Mission 存在不依赖该决定且不冲突文件的其他独立任务，司策令可通过 `parked_ref` + `parked_task_id` 挂起当前任务并立即切去派发下一个独立任务，等人回来后再凭 `resolution_ref` 恢复原任务。
 
 不得把升级结果默认为 PASS，也不得用新 TASK-ID 隐藏旧问题。
 

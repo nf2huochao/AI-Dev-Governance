@@ -12,6 +12,7 @@
 - Current mission: `.ai-governance/CURRENT_MISSION.md`
 - Current relay snapshot: `.ai-governance/RELAY_STATE.md`
 - Relay event ledger: `.ai-governance/RELAY_EVENTS.jsonl`
+- Pending human decisions: `.ai-governance/PENDING-HUMAN-APPROVALS.md`
 - Architecture decisions: `.ai-governance/DECISIONS.md` and `.ai-governance/ARCHITECTURE-NO-GO.md`
 - Evidence and reviews: project-specific evidence directories and Git history
 

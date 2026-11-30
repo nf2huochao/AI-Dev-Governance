@@ -76,7 +76,9 @@ REVIEW → ESCALATE
 | PASS | DISPATCH | Mission Planner | 下一 TASK 仍属于当前 Mission |
 | REWORK | WORKING | Build Executor | 收到范围内针对性修正 |
 | BLOCKED | ESCALATE | Mission Planner | 记录阻断并向上升级 |
-| ESCALATE | DISPATCH | Mission Planner | 必须包含有效 `resolution_ref`，证明受影响路线已获解除决定 |
+| ESCALATE | DISPATCH | Mission Planner | 必须包含有效 `resolution_ref`（原阻断已解除），或包含 `parked_ref` + `parked_task_id`（原任务已登记到 `.ai-governance/PENDING-HUMAN-APPROVALS.md` 挂起待人批，且新派发的 `task_id` 必须不同于被挂起任务并与其无强依赖） |
+
+挂起只允许在同一 Mission 切线；登记行须保留以便历史回放。以后任何一次 DISPATCH 恢复挂起任务都必须带对应 `resolution_ref`（项目内文件含 `PROJECT_ID`、`TASK_ID`、`DECISION: APPROVED`、`HUMAN_DECISION_REF`）。若用户明确取消该任务，Planner 记录 `PARKED_TASK_CANCELLED` 控制事件（与 MISSION_COMPLETE 相同的控制字段，另含 `task_id`、`resolution_ref`，决定文件为 `DECISION: CANCELLED`）。先处理当前未解除的 ESCALATE，再恢复此前挂起的任务。存在未处置挂起任务时不得结束或切换 Mission。脚本检查本地结构，司策令仍须核对真实批准及依赖关系。
 
 其他状态转换均为非法，不能通过改写状态文字绕过。
 

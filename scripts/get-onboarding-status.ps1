@@ -67,7 +67,7 @@ try {
                         $null=& (Join-Path $PSScriptRoot 'check-bootstrap.ps1') -EventsPath $eventsPath -RoleMapPath $map -ExecutionId $last.execution_id -Mode $mode
                         # Local records can suggest the next review, but cannot authenticate communication.
                         $result.stage='HUMAN_REVIEW_REQUIRED'
-                        $result.next_action='本地通信记录格式完整，仍需核对原始平台记录。确认真实通信后再进入 ChatGPT 规划、批准摘要和 MCP 核验；文件不能自动放行开发。'
+                        $result.next_action='本地通信记录格式完整，仍需核对原始平台记录。确认真实通信和项目目标后即可准备开工（外参师跨工具审查/MCP 为可选增强，不阻断启动）；文件不能自动放行开发。'
                         $summary=Join-Path $g 'PROJECT-STARTUP-SUMMARY.md'
                         $result['summary_saved']=(Test-Path -LiteralPath $summary -PathType Leaf)
                         $approved=$false
@@ -78,7 +78,7 @@ try {
                             $result.next_action='已有项目摘要，请核对是否已在真实对话中批准；已有批准则复用，不重新规划。'
                             if ($approved) {
                                 $result.stage='VERIFY_STARTUP'
-                                $result.next_action='已保存标为获批的摘要。由 Codex 定位已有真实批准、通信及 MCP 证据，补齐缺项；不要重新要求规划或复制同一摘要。'
+                                $result.next_action='已保存标为获批的摘要。由 Codex 定位已有真实批准与通信证据后即可启动首个 Mission（外参师跨工具审查/MCP 为可选，不阻断启动）；不要重新要求规划或复制同一摘要。'
                             }
                         }
                         $recordedException=($transport -eq 'MANUAL_COPY' -and -not [string]::IsNullOrWhiteSpace($override))

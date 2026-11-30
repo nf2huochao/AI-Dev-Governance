@@ -27,7 +27,7 @@ description: Use when the user requests an AI Dev Governance team for a ChatGPT 
 ## 用户交互
 
 使用用户的语言，每次说明“当前进度、下一步、需要用户做的一件事”即可。
-首轮先确认独立工作区，提供默认四角色名供一次接受或修改，并说明当前对话就是天枢核。
+首轮先确认独立工作区，提供默认四角色名供一次接受或修改，并说明当前对话就是天枢核。同时一次性约定**免打扰安全授权边界**：在用户明确批准的项目与任务范围内改业务代码、跑测试、构建与本地 git commit 可连续执行；生产环境、真实业务数据写入、真实凭据、付费、不可逆操作、公开发布或冻结架构变更必须先获人类批准。
 已获确认的安全初始化操作由 Codex 执行；不逐角色、逐消息重复询问。
 用户负责工作区、名称、批准摘要、平台授权及高风险决定。保留真实平台权限提示，不绕过权限。
 需要用户转去 ChatGPT 时，直接提供带项目上下文的可复制规划提示；用户只复制一次已批准摘要回来。
@@ -37,8 +37,8 @@ description: Use when the user requests an AI Dev Governance team for a ChatGPT 
 ## Team-first 顺序
 
 确认独立工作区 → 绑定原始天枢核 → 一次确认名称 → 只建立司策令和执造者
-→ 真实 HELLO/ACK 基础通信 → ChatGPT 外参师规划 → 用户批准摘要并复制回天枢核
-→ 建立正式资料 → 外参师 MCP 实际目标与读取核验 → 启动前置审查 → 首个 Mission。
+→ 真实 HELLO/ACK 基础通信 → 确认项目目标与获批摘要（天枢核直接协助整理，或可选外部顾问讨论）
+→ 建立正式资料 → 核实真实通信和用户启动批准 → 首个 Mission（外参师跨工具只读审查或 MCP 为可选增强，不阻断启动）。
 
 BOOTSTRAP 是 CORE_ARCHITECT 的临时状态，不是第五角色。
 BIND_CURRENT_CONTEXT_AS_CORE_ARCHITECT：BINDING_MODE = CURRENT_CONTEXT，CREATION_MODE = REUSE_CURRENT。
@@ -62,6 +62,7 @@ EXPECTED_NEW_CODEX_THREADS = 2；只有原始初始化创建两个角色，恢�
 
 司策令 DISPATCH → 执造者 ACK → WORKING → HANDOFF → 司策令 REVIEW → PASS / REWORK / BLOCKED / ESCALATE。
 PASS 后有当前 Mission 内的真实剩余工作才派下一 TASK；Mission 完成则上报天枢核并 YIELD。已完成任务不能为刷数量重复派发。
+**挂起不卡死（Park & Pivot）**：遇到必须由人类拍板的高风险决定时，将待审批项登记到 `.ai-governance/PENDING-HUMAN-APPROVALS.md` 并挂起当前任务；若当前 Mission 存在不依赖该决定且不冲突文件的其他独立任务，司策令可携带 `parked_ref` 与 `parked_task_id` 合法派发下一个独立 TASK 持续推进（严禁用 `parked_ref` 重启原挂起任务）。活跃状态文件只保留当前 Mission 摘要并归档历史，避免上下文膨胀。
 
 SEND → YIELD → WAKE → ACT。No polling. Work on events.
 成功派发/HANDOFF 后让出执行权；执造者 ACK 后继续自身工作。禁止空转轮询、sleep 等待和无限重试。

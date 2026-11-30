@@ -8,11 +8,11 @@
 状态工具只读；may_start_mission=false 不是故障，表示它无权认证平台事实。
 缺少身份或文件冲突先查明来源；不要覆盖记录、删除历史或重新创建团队来“恢复”。
 状态为 RESUME_PROJECT / RESUME_RELAY 时，先核对既有真实批准和当前任务，再从对应步骤恢复；不重新规划或索取同一摘要。
-VERIFY_STARTUP 表示获批摘要已保存，应补查已有通信、MCP 与启动证据。所有这些状态都只是本地记录提示，不会自动授权开发。
+VERIFY_STARTUP 表示获批摘要已保存，应补查已有真实通信与启动批准证据。所有这些状态都只是本地记录提示，不会自动授权开发。
 RECONCILE_ACTIVE_PROJECT 表示已有接力却仍标 ACTIVE；REVIEW_PROJECT_EXCEPTION 表示记录了人工外审替代，应由 Core 从原始人类消息核对决定、范围和当前任务，不重建团队。REPAIR_RELAY 表示保留的当前接力历史存在具体错误，由 Planner 核查；不删历史、不补造事件、不假改 COMPLETE。
 RECONCILE_CURRENT_TASK 表示日志与 CURRENT_TASK/RELAY_STATE 快照冲突。工具展示 last_logged_task、task_snapshots 和已有错误，current_task 留空；不能依据时间戳或编号大小自动决定真实进度。核对最新原生交接及人类指令，在现有 RELAY_STATE 中记录当前任务、证据引用、日志缺口和下一责任人；必要的历史修复另列具体方案，不补造当时事件或把未关联任务算成已验证数量。
 任务自己的 RECOVERY_ACK 不属于团队握手。团队恢复使用独立 execution_id、不携带业务 task_id；只有真实 HELLO/ACK 可记录。尚未完成的新团队恢复仍须核验，不能借旧成功记录放行。
-项目明确获批例外不改变默认 MCP 前置规则，不让字段自行授权；原 MCP 核验仍按真实事实标注。已有开发上下文不是批准本身。
+项目已有例外须核对真实批准；外参师接入可选，原 MCP 核验仍按真实事实标注。已有开发上下文不是批准本身。
 已有治理内容但 ROLE-MAP 缺失，或已有注册表但 RELAY_EVENTS 缺失时，初始化会停止；从 Git、备份或可核实原始记录恢复缺失文件，不创建新身份或空历史。
 
 首次启动：用 check-workspace.ps1 只读检查用户指定目录，核实平台项目绑定与同一目录相符。
@@ -23,10 +23,10 @@ RECONCILE_CURRENT_TASK 表示日志与 CURRENT_TASK/RELAY_STATE 快照冲突。�
 
 ## 2. 能力预检与唯一原始 Core
 
-在创建任何角色前，核查创建、消息、可靠当前对话身份，以及外参师端 MCP 连接入口。
-一次给出 AVAILABLE / NOT_AVAILABLE / UNKNOWN 与实际依据：安装环境、创建/发送/读取工具、外参师账号的实际连接入口与必要授权。
+在创建任何角色前，核查创建、消息、可靠当前对话身份。外参师连接能力仅在实际选择接入时核查。
+一次给出团队通信能力 AVAILABLE / NOT_AVAILABLE / UNKNOWN 与实际依据：安装环境、创建/发送/读取工具及必要授权。外参师可独立报告接入状态。
 NOT_AVAILABLE 时在建团队前说明阻断和一个恢复动作；UNKNOWN 不当作成功，由用户在实际客户端核查一次入口，不索要凭据、不重复批准普通发送。
-本地 Codex 的 MCP 配置不能证明 ChatGPT web 可读取项目；这里是可用性预检，后续实际连接与读取仍为启动条件。
+本地 Codex 的 MCP 配置不能证明 ChatGPT web 可读取项目；选择 MCP 审查时须核验实际连接与读取。
 BIND_CURRENT_CONTEXT_AS_CORE_ARCHITECT：CORE_ARCHITECT_SOURCE = CURRENT ORIGINAL CONVERSATION。
 BINDING_MODE = CURRENT_CONTEXT；CREATION_MODE = REUSE_CURRENT；BOOTSTRAP_STATE = ACTIVE。
 EXPECTED_NEW_CODEX_THREADS = 2；Bootstrap 不是第五角色，不能创建第二个 Core Architect。
@@ -102,20 +102,18 @@ Core 确认两个角色均已绑定后才发送第一个 HELLO，使 Planner 能
 区分角色绑定错误、路由错误、送达失败和自动唤醒缺口。记录 BLOCKED，给用户一个明确恢复动作。
 基础通信未通过前，不派正式 Mission、TASK，不写业务代码，不引导用户提前完成繁琐规划。
 
-## 5. 规划、摘要与 MCP
+## 5. 规划、摘要与可选外参师
 
-通信经原始证据核实后，才转 ChatGPT External Advisor 项目规划。
-读取 docs/PROJECT-PLANNING-PROMPT.zh-CN.md，带入已确认的工作区、角色名称和已有目标，
-直接给用户完整可复制文字；用户不需要寻找模板。
-ChatGPT 生成 PROJECT STARTUP SUMMARY 初稿 DRAFT，用户批准后为 APPROVED。
-用户一次复制完整获批摘要回原 Core；由 Codex 保存原文并执行：
+通信经原始证据核实后，确认项目目标与《项目启动摘要》（可由天枢核直接协助整理并请用户批准，或可选转外部顾问讨论）。
+由原 Core 直接整理 PROJECT STARTUP SUMMARY 初稿 DRAFT，用户实际批准后为 APPROVED。选择外部规划时，读取 docs/PROJECT-PLANNING-PROMPT.zh-CN.md 并提供带项目上下文的完整可复制文字；用户一次复制获批摘要回原 Core。
+由 Codex 保存获批原文并执行：
 
     & <skill-root>/scripts/init-governance.ps1 -ProjectPath <workspace> -ApprovedSummaryPath <saved-approved-summary>
 
 核对实际用户批准，不因文件写 APPROVED 就假定批准发生。恢复时复用相同摘要，变更须明确批准。
 已有日志不清空，资料存在不等于开发就绪。
-按 docs/MCP-EXTERNAL-ADVISOR-SETUP.zh-CN.md 指导用户完成平台需要的授权；天枢核先运行 `scripts/get-advisor-connection-request.ps1 -ProjectPath <workspace>`，把生成的完整文字给用户一次复制到当前项目的 ChatGPT 外参师对话。该只读脚本从本项目 ROLE-MAP 提取精确 PROJECT_ID 和 PROJECT_PATH；路径与登记不符时停止，不输出貌似正确的请求。
-外参师必须通过实际只读连接读取该项目 ROLE-MAP 与 CURRENT_PHASE，返回原始工具引用；天枢核核对实际读取的项目 ID、路径和内容。用户转发文件、连接显示已保存或脚本输出都不是 MCP 成功证据。
+外参师独立审查（推荐本地跨工具只读 CLI 如 Claude Code / Gemini CLI，或可选 MCP）不再作为首个 Mission 的硬阻断。若用户选择 MCP 连接，再按 docs/MCP-EXTERNAL-ADVISOR-SETUP.zh-CN.md 运行 `scripts/get-advisor-connection-request.ps1 -ProjectPath <workspace>` 并核实实际读取证据。
+选择 MCP 时，外参师通过实际只读连接读取该项目 ROLE-MAP 与 CURRENT_PHASE，返回原始工具引用；天枢核核对实际读取的项目 ID、路径和内容。用户转发文件、连接显示已保存或脚本输出都不是 MCP 成功证据。
 check-mcp-target.ps1 比对两个输入路径只是辅助，不能证明真实连接、权限或读取成功。
 当前账号没有相应入口/连接能力时如实 MANUAL_REQUIRED，不声称所有 Plus 账户都支持。
 连接失败不索要凭据，不重开发 MCP，不降级为同一 AI 自我审查。
@@ -127,10 +125,10 @@ check-mcp-target.ps1 比对两个输入路径只是辅助，不能证明真实�
 - 唯一原始 Core、唯一 Planner、唯一 Executor、实际项目和目标身份一致，无未解决冲突；
 - 本次两组真实 HELLO/ACK 的原始平台收发、执行和唤醒证据可核实；
 - 用户真实批准的摘要已保存，正式索引与规程已建立；
-- 外参师实际 MCP 指向正确项目且允许的文件能读取；
+- 外参师跨工具审查或 MCP 证据为可选项（有则核验，未配置不阻断启动）；已明确免打扰安全授权边界与 `PENDING-HUMAN-APPROVALS.md` 挂起待批规则；
 - 无未解决阻断，用户的启动批准可在真实对话中定位。
 
-    & <skill-root>/scripts/check-startup-readiness.ps1 -RoleMapPath <map> -EventsPath <events> -ExecutionId <id> -PlatformEvidencePath <raw-records> -McpEvidencePath <actual-read-records> -ApprovedSummaryPath <summary> -AsJson
+    & <skill-root>/scripts/check-startup-readiness.ps1 -RoleMapPath <map> -EventsPath <events> -ExecutionId <id> -PlatformEvidencePath <raw-records> -ApprovedSummaryPath <summary> -AsJson
 
 恢复时增加 -Mode Recovery。
 脚本 status=MANUAL_REQUIRED、may_start_mission=false 是有意的认证边界，不是“再填一个 PASS”即可解决。

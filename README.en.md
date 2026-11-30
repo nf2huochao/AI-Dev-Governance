@@ -4,13 +4,13 @@
 
 > **In one sentence**
 >
-> An open-source AI development governance Skill for **ChatGPT Plus + Codex** users. It organizes long-term software development around four collaborating roles—External Advisor, Core Architect, Mission Planner, and Build Executor—so the work remains supervisable, correctable, and transferable.
+> Give Codex a visible, interruptible three-chat development team (**Core Architect**, **Mission Planner**, **Build Executor**) that keeps relaying work while you are away from the keyboard, parks human-only approvals without stalling independent tasks, and never lets the coding AI grade its own work. External Advisor (local cross-tool read-only CLI such as Claude Code / Gemini CLI, or optional MCP) is now optional and does not block startup.
 >
 > In plain language: **the External Advisor checks direction from outside the delivery chain, the Core Architect keeps the whole project on course, the Mission Planner breaks work down and reviews it, and the Build Executor focuses on coding and testing**. Each role owns one responsibility, preventing a single AI from planning, implementing, reviewing itself, and declaring success. The result is development that is less likely to drift, miss defects, or break down halfway through.
 
 > **Quick start:** [Install](#installation) · [First use](docs/FIRST-USE-ONBOARDING.zh-CN.md) · [Recovery](docs/FAILURE-RECOVERY.zh-CN.md) (the detailed guides are currently in Chinese).
 >
-> **Check prerequisites first:** The installer targets Windows and requires Git. Codex must support real cross-chat messaging and wakeups, and the ChatGPT External Advisor needs a working read-only project connection. A Plus subscription or local MCP configuration alone does not establish availability. Check these before creating the team; stop with a clear blocker when unavailable.
+> **Check prerequisites first:** The installer targets Windows and requires Git. Codex must support real cross-chat messaging and wakeups. Check these before creating the team; stop with a clear blocker when unavailable. External review is optional for startup and requires separately verified read-only access if used.
 >
 > **Core Principle**
 >
@@ -24,7 +24,8 @@
 
 ## Versions and updates
 
-- [v0.1.6: recovery fixes, task-state reconciliation and installation source checks](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.6) (current public beta).
+- [v0.1.7 (current public beta)](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.7): makes external review optional at startup, validates parking, resumption, cancellation and mission completion, optimizes role binding checks, restores Windows PowerShell 5.1 Chinese encoding compatibility, and streamlines onboarding.
+- [v0.1.6: recovery fixes, task-state reconciliation and installation source checks](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.6).
 - [v0.1.5: relay polling audit and External Advisor connection checks](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.5).
 - [v0.1.4: reliable relay recording, recovery and acceptance improvements](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.4).
 - [v0.1.3: identity, relay-failure handling, evidence links and onboarding](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.3).
@@ -282,14 +283,14 @@ Through an authorized MCP connection, the External Advisor can read real enginee
 
 # Installation
 
-> Current public beta: `v0.1.6`. Reinstallation does not migrate an existing project's rules. Ask Codex to compare policy versions and customizations read-only at a task boundary, then back up and migrate only with approval. Preserve role bindings and history.
+> Current public beta: `v0.1.7`. Reinstallation does not migrate an existing project's rules. Ask Codex to compare policy versions and customizations read-only at a task boundary, then back up and migrate only with approval. Preserve role bindings and history.
 
 ## Ask Codex to install it for you (recommended)
 
 Copy the complete sentence below into Codex:
 
 ```text
-Install AI Dev Governance Skill version v0.1.6 from https://github.com/nf2huochao/AI-Dev-Governance. Check for an existing Skill with the same name first; explain a safe backup or update path and do not overwrite it without my confirmation. Then check discovery in a new Codex task. For existing projects, compare policy versions read-only; do not recreate the team or rewrite history.
+Install AI Dev Governance Skill version v0.1.7 from https://github.com/nf2huochao/AI-Dev-Governance. Check for an existing Skill with the same name first; explain a safe backup or update path and do not overwrite it without my confirmation. Then check discovery in a new Codex task. For existing projects, compare policy versions read-only; do not recreate the team or rewrite history.
 ```
 
 ## Manual installation with PowerShell
@@ -298,7 +299,7 @@ Run the following in Windows PowerShell:
 
 ```powershell
 $src = Join-Path $env:TEMP ("ai-dev-governance-" + [guid]::NewGuid())
-git clone --depth 1 --branch v0.1.6 https://github.com/nf2huochao/AI-Dev-Governance.git $src
+git clone --depth 1 --branch v0.1.7 https://github.com/nf2huochao/AI-Dev-Governance.git $src
 if ($LASTEXITCODE -ne 0) { throw 'GitHub download failed; installation was not run' }
 powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $src "scripts\install-local-skill.ps1")
 ```
@@ -308,7 +309,7 @@ The installer uses the current Windows user's Codex Skill directory. If a target
 After installation, restart Codex. In a new Codex project or conversation, send:
 
 ```text
-Use ai-dev-governance to help me start a project.
+Use ai-dev-governance to help me start a project with default role names. Within my approved project and task scope, proceed with code changes, tests, builds and local Git commits. Park decisions involving production, writes to real business data, real credentials, payment, irreversible actions, public release or frozen architecture changes; continue independent tasks while waiting.
 ```
 
 If the workspace-confirmation guide does not appear, consult the [Chinese First-Use Guide](docs/FIRST-USE-ONBOARDING.zh-CN.md) and report the problem through [GitHub Issues](https://github.com/nf2huochao/AI-Dev-Governance/issues). See the [change notes](CHANGELOG.md) for this update.
@@ -321,11 +322,11 @@ If the workspace-confirmation guide does not appear, consult the [Chinese First-
 2. The original Codex conversation immediately becomes the only `CORE_ARCHITECT`.
 3. The Skill creates only two new Codex conversations: `MISSION_PLANNER` and `BUILD_EXECUTOR`.
 4. The team completes two real `BOOTSTRAP_HELLO → BOOTSTRAP_ACK` checks.
-5. After communication succeeds, the user creates a new External Advisor conversation in ChatGPT.
-6. The External Advisor helps define the project's goals, scope, plan, and acceptance criteria, then produces the Project Startup Summary.
-7. The user reviews and approves the summary, then copies it once into the original Codex Core Architect conversation.
+5. After real communication is verified, the original Core Architect helps define the project's goals, scope, plan and acceptance criteria. External planning is optional.
+6. The Core Architect prepares the Project Startup Summary, or receives a summary prepared with an external advisor.
+7. The user reviews and approves the summary in the original Core Architect conversation; copy it once if prepared externally.
 8. The Core Architect creates the project records, index, development rules, Phase baseline, decisions, and NO-GO routes.
-9. The user configures External Advisor MCP and verifies that it points to the correct workspace.
+9. The Core Architect verifies actual communication and user authorization before starting the first Mission. External Advisor review via verified read-only CLI access or MCP is optional and can be configured when needed.
 10. Formal `Mission → TASK → HANDOFF → Review` development begins.
 
 For detailed instructions, see the [Chinese First-Use Guide](docs/FIRST-USE-ONBOARDING.zh-CN.md).
@@ -355,7 +356,7 @@ Before submitting an Issue, log, or screenshot, remove API keys, access tokens, 
 - Codex
 - Local Windows development environments
 - Git
-- MCP for independent External Advisor review
+- Optional verified read-only external review, including MCP
 
 ## Not prioritized in V0.1
 

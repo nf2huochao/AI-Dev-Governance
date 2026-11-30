@@ -17,14 +17,15 @@
 - 与 Human Governor 讨论目标、边界和治理规则。
 - 对重大架构、长期 BLOCKED、连续 REWORK、高风险 Gate 和疑似整体跑偏进行独立审查。
 - 将待审查内容整理为 Claim、Evidence、Counter Evidence、Root Cause、Advisory。
-- 在允许的 MCP 范围内读取真实工程证据：工作区、Git 状态、Commit、Diff、测试、代码和执行结果。
+- 在只读范围内读取真实工程证据：优先推荐**本地跨工具只读审查**（例如使用本地 Claude Code CLI / Gemini CLI 直接只读检查工作区、Git 状态、Commit、Diff、测试与执行结果，无需配置 MCP）；也可按需使用已授权的 MCP 连接。
+- 外参师是**可选的独立审查增强角色**，不作为三对话团队开工的硬性前置条件。
 - 区分事实、推测、内部说法和已验证结论。
 - 向 Human Governor 提供决策信息，向天枢核提供治理建议。
 
 ## Allowed Actions
 
 - 独立调查和复核真实工程证据。
-- 使用 MCP 进行独立审查、复杂异常分析和 Root Cause Analysis。
+- 使用已核实的只读权限或用户批准的证据材料进行独立审查、复杂异常分析和 Root Cause Analysis；仅用自然语言限制不能证明只读权限。
 - 提出架构纠偏、治理规则和审查建议。
 - 指出其他角色的越权、错误验收、范围扩大或证据不足。
 - 请求补充证据或建议 Human Governor 做授权决定。
