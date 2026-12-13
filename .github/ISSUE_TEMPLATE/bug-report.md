@@ -1,6 +1,6 @@
 ---
-name: V0.1 使用问题反馈
-about: 报告安装、Skill 识别、初始化、角色通信或 MCP 问题
+name: AI 开发治理局使用反馈
+about: 反馈安装、提示词、项目记忆、团队通信与验收问题
 title: "[Beta] "
 labels: ""
 assignees: ""
@@ -15,6 +15,9 @@ assignees: ""
 - [ ] 项目初始化：工作区、项目启动摘要或治理资料（`PROJECT_INITIALIZATION`）
 - [ ] External Advisor MCP：连接、项目指向或证据读取（`EXTERNAL_ADVISOR_MCP`）
 - [ ] 接力开发：Mission、TASK、HANDOFF、Review 或轮询（`RELAY_DEVELOPMENT`）
+- [ ] 提示词与需求澄清（`PROMPT_PIONEER`）
+- [ ] 项目记忆、变更与恢复（`PROJECT_MEMORY`）
+- [ ] 交付结果与验收（`OUTCOME_REVIEW`）
 - [ ] 其他建议（`OTHER_SUGGESTION`）
 
 ## 使用环境
@@ -38,4 +41,4 @@ assignees: ""
 
 ## 脱敏错误信息或截图
 
-请先删除 API Key、Token、Cookie、密码、客户资料、私人项目代码、绝对路径和其他敏感信息，再粘贴日志或上传截图。
+这是公开页面。请勿贴出整段对话、项目记忆或私有提示词。请先删除 API Key、Token、Cookie、密码、客户资料、私人项目代码、绝对路径和其他敏感信息，再粘贴日志或上传截图。

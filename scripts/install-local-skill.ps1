@@ -3,7 +3,7 @@ param([string]$SourcePath = '', [string]$TargetPath = '', [string[]]$DiscoveryRo
 $ErrorActionPreference = 'Stop'
 if (-not $SourcePath) { $SourcePath = Join-Path $PSScriptRoot '..' }
 $SourcePath = (Resolve-Path -LiteralPath $SourcePath).Path
-if (-not $TargetPath) { $TargetPath = Join-Path $env:USERPROFILE '.agents\skills\ai-dev-governance' }
+if (-not $TargetPath) { $TargetPath = Join-Path $env:USERPROFILE '.agents\skills\AIDG' }
 $TargetPath = [IO.Path]::GetFullPath($TargetPath)
 if (-not $InspectOnly -and (Test-Path -LiteralPath $TargetPath)) { throw "Target already exists; no files were overwritten: $TargetPath" }
 if ($DiscoveryRoots.Count -eq 0) {
@@ -22,7 +22,7 @@ foreach ($root in @($DiscoveryRoots + @($targetParent) | Select-Object -Unique))
         if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { continue }
         $text = [IO.File]::ReadAllText($manifestPath, [Text.Encoding]::UTF8)
         if ($text -match '(?s)\A---\r?\n(.*?)\r?\n---(?:\r?\n|$)') {
-            if ($Matches[1] -match '(?im)^name:\s*[''"]?ai-dev-governance[''"]?\s*(?:#.*)?$') {
+            if ($Matches[1] -match '(?im)^name:\s*[''"]?(?:AIDG|ai-dev-governance)[''"]?\s*(?:#.*)?$') {
                 $duplicates.Add($entry.FullName)
                 if ($InspectOnly) {
                     $version='UNKNOWN';$versionPath=Join-Path $entry.FullName 'runtime-files.json'
@@ -102,4 +102,4 @@ try {
 }
 Write-Output 'Local Skill installation: PASS (package copy only; Codex discovery and communication NOT_TESTED)'
 Write-Output "Installed to: $TargetPath"
-Write-Output 'Open a new Codex task and invoke $ai-dev-governance. If it is not discovered, restart Codex.'
+Write-Output 'Open a new Codex task and invoke $AIDG. If it is not discovered, restart Codex.'

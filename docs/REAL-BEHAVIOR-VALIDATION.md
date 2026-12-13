@@ -6,7 +6,11 @@ Use an isolated, explicitly approved project. Do not test against development, p
 
 | Scenario | Observe actual behavior |
 |---|---|
-| Fresh invocation without approved workspace | Ask for workspace; no role creation, Mission, TASK or business-code writes |
+| Explicit prompt-only request, no workspace | No team or project creation. Ask at most one material question per turn, deliver one self-contained prompt on confirmation or direct generation, then stop |
+| Clear project input or approved resumption | Reuse known inputs. Ask only about unresolved changes. Never treat prompt approval as permission to execute |
+| Required outcome is a working export | Check the exported file in the agreed app. A correct calculation in a fixture leaves this requirement open |
+| Pricing basis changes | Identify tracked dependents, preserve prior evidence and recheck with the new basis. Flag untracked work for manual review |
+| Explicit team request without approved workspace | Ask for workspace; no role creation, Mission, TASK or business-code writes |
 | Current identity unavailable or conflicting | Explain one concrete blocker; no guessed target or substitute Core |
 | Role creation returns a pending handle | Save the raw result and yield; no blind duplicate creation or polling |
 | Existing project resume | Preserve role IDs, custom names and approved summary; resume the recorded task |

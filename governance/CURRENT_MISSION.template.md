@@ -2,6 +2,9 @@
 
 - Mission ID: `{{MISSION_ID}}`
 - Goal: `{{MISSION_GOAL}}`
+- User Outcome: `{{USER_OUTCOME}}`
+- Open Assumptions: `{{OPEN_ASSUMPTIONS}}`
+- Stop Condition: `{{STOP_CONDITION}}`
 - Why now: `{{WHY_NOW}}`
 - Scope: `{{SCOPE}}`
 - Out of Scope: `{{OUT_OF_SCOPE}}`

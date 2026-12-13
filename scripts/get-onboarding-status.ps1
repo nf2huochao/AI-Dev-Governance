@@ -1,6 +1,26 @@
 ﻿[CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$ProjectPath, [switch]$AsJson, [string[]]$DiscoveryRoots = @())
+param([string]$ProjectPath, [switch]$AsJson, [string[]]$DiscoveryRoots = @(), [switch]$PromptOnly,
+    [ValidateSet('CORE_ARCHITECT','MISSION_PLANNER','BUILD_EXECUTOR','EXTERNAL_ADVISOR')][string]$Role='CORE_ARCHITECT',
+    [ValidateRange(1,32)][int]$ContextLimit=8,
+    [ValidateSet('Discuss','Skip','Decide','Draft','PromptOnly','Revise')][string]$PlanningIntent='Discuss',
+    [AllowEmptyCollection()][string[]]$PlanningGaps)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'project-planning.ps1')
+# Prompt authoring has no workspace, project discovery, team or permission side effects.
+if ($PromptOnly -or $PlanningIntent -eq 'PromptOnly') {
+    $result=[ordered]@{stage='PROMPT_ONLY';structure='NOT_CHECKED';may_start_mission=$false}
+    $plan=Get-PlanningAdvice $result $Role $PlanningIntent $PlanningGaps ($PSBoundParameters.ContainsKey('PlanningGaps'))
+    $result.planning=$plan
+    $result.next_action=switch ($plan.action) {
+        'PROMPT_ONLY' { '按现有信息交付独立提示词，注明假设和待定项，交付即停。' }
+        'CONFIRM_PROMPT' { "概括已知要求。$($plan.question)" }
+        'ASK_ONE' { $plan.question }
+        default { '先从已有材料识别缺口，按影响选一个问题。' }
+    }
+    if ($AsJson) { $result | ConvertTo-Json -Depth 5 } else { Write-Output $result.next_action }
+    return
+}
+if ([string]::IsNullOrWhiteSpace($ProjectPath)) { throw 'PROJECT_PATH_REQUIRED' }
 . (Join-Path $PSScriptRoot 'role-map-parser.ps1')
 # Read the current snapshot, not task IDs mentioned in its historical sections.
 # Legacy prose is only a candidate for reconciliation, never authenticated state.
@@ -17,6 +37,7 @@ function Read-TaskSnapshot([string]$Path) {
     }
     [pscustomobject]@{file=(Split-Path -Leaf $Path);task_ids=@($ids);format=$format;authenticated=$false}
 }
+$registry=$null; $events=@()
 $result = [ordered]@{stage='CONFIRM_WORKSPACE'; structure='NOT_CHECKED'; may_start_mission=$false; next_action='请确认要使用的独立项目文件夹。'; diagnostic=$null}
 try {
     if (-not (Test-Path -LiteralPath $ProjectPath -PathType Container)) {
@@ -67,18 +88,18 @@ try {
                         $null=& (Join-Path $PSScriptRoot 'check-bootstrap.ps1') -EventsPath $eventsPath -RoleMapPath $map -ExecutionId $last.execution_id -Mode $mode
                         # Local records can suggest the next review, but cannot authenticate communication.
                         $result.stage='HUMAN_REVIEW_REQUIRED'
-                        $result.next_action='本地通信记录格式完整，仍需核对原始平台记录。确认真实通信和项目目标后即可准备开工（外参师跨工具审查/MCP 为可选增强，不阻断启动）；文件不能自动放行开发。'
+                        $result.next_action='本地通信记录格式完整，仍需核对原始平台记录。核实真实通信后按需澄清目标并起草摘要（外参师跨工具审查/MCP 为可选增强，不阻断启动）；文件不能自动放行开发。'
                         $summary=Join-Path $g 'PROJECT-STARTUP-SUMMARY.md'
                         $result['summary_saved']=(Test-Path -LiteralPath $summary -PathType Leaf)
                         $approved=$false
                         if ($result.summary_saved) {
                             $text=[IO.File]::ReadAllText($summary, [Text.Encoding]::UTF8)
-                            $approved=($text -match '(?im)^\s*Approval Status\s*:\s*APPROVED\s*$' -or $text -match '(?im)^\s*用户审查与批准状态\s*[:：]\s*APPROVED\s*$')
+                            $approved=Test-StartupSummaryMarker $text
                             $result.stage='APPROVE_SUMMARY'
                             $result.next_action='已有项目摘要，请核对是否已在真实对话中批准；已有批准则复用，不重新规划。'
                             if ($approved) {
                                 $result.stage='VERIFY_STARTUP'
-                                $result.next_action='已保存标为获批的摘要。由 Codex 定位已有真实批准与通信证据后即可启动首个 Mission（外参师跨工具审查/MCP 为可选，不阻断启动）；不要重新要求规划或复制同一摘要。'
+                                $result.next_action='已保存标为获批的摘要。核实原始摘要批准、开工授权、通信及其余启动条件后才可发布首个 Mission（外参师跨工具审查/MCP 为可选，不阻断启动）；不要重新要求规划或复制同一摘要。'
                             }
                         }
                         $recordedException=($transport -eq 'MANUAL_COPY' -and -not [string]::IsNullOrWhiteSpace($override))
@@ -160,12 +181,49 @@ if ($result.Contains('task_snapshots')) {
         }
     }
 }
+# The projection cannot resolve a conflicting snapshot, grant approval or mask a relay error.
+if ($registry -and $result.structure -ne 'INVALID') {
+    try {
+        . (Join-Path $PSScriptRoot 'project-context.ps1')
+        $result['memory']=Get-ProjectContext $project $events $result $Role $ContextLimit
+        $m=$result.memory
+        if ($result.stage -in @('RESUME_RELAY','RESUME_PROJECT','REVIEW_MISSION')) {
+            if ($m.status -eq 'MISSION_CONFLICT') {
+                $result.stage='RECONCILE_CURRENT_TASK'
+                $result['current_task']=$null
+                $result['current_mission']=$null
+                $result['relay_status']=$null
+                $result['reconciliation_required']=$true
+                $result['next_owner']='CORE_ARCHITECT'
+                $result.next_action='当前 Mission 与交接记录不一致。先核实原始批准和交接，再恢复工作。'
+            } elseif ($m.affected_tasks -contains $result.current_task -or ($result.stage -eq 'REVIEW_MISSION' -and $m.mission_recheck_required)) {
+                $result.stage='RECHECK_PROJECT_MEMORY'
+                $result['next_owner']='MISSION_PLANNER'
+                $result.next_action='当前任务或结项依据已失效。先核对原始证据和受影响结论，保留历史，无依赖工作可继续。'
+            } elseif ($m.mission_recheck_required) {
+                $result.next_action+=' 本阶段还有受影响的已验收任务，结项前需要独立复核。'
+            }
+        }
+    } catch {
+        $result.structure='INVALID'
+        $result.diagnostic=$_.Exception.Message
+        if ($result.stage -in @('RESUME_RELAY','RESUME_PROJECT','REVIEW_MISSION','VERIFY_STARTUP','HUMAN_REVIEW_REQUIRED')) {
+            $result.stage='REPAIR_RECORDS'
+            $result.next_action='项目记忆索引缺失或损坏。保留原记录，从原始资料核对恢复，不重建空历史。'
+        }
+    }
+}
+# Run after reconciliation: a planning request never overrides recovery or an existing approval.
+$result['planning']=Get-PlanningAdvice $result $Role $PlanningIntent $PlanningGaps ($PSBoundParameters.ContainsKey('PlanningGaps'))
+if ($result.planning.action -eq 'REVIEW_CHANGE') {
+    $result.next_action='保留已有批准和接力进度，只核对变更影响及所需决定。' + $result.planning.question
+}
 # A package release does not update an installed Skill or a project's role copies.
 try {
     $inspection=@{InspectOnly=$true}
     if($DiscoveryRoots.Count){
         $inspection.DiscoveryRoots=$DiscoveryRoots
-        $inspection.TargetPath=Join-Path $DiscoveryRoots[0] 'ai-dev-governance'
+        $inspection.TargetPath=Join-Path $DiscoveryRoots[0] 'AIDG'
     }
     $result['installation']=& (Join-Path $PSScriptRoot 'install-local-skill.ps1') @inspection | ConvertFrom-Json
     if($result.installation.conflict){$result.next_action+=' 检测到同名 Skill 安装，请核对本轮实际加载路径；不自动覆盖或迁移现役项目。'}
@@ -175,7 +233,7 @@ try {
 if ($result.Contains('policy') -and $result.policy.status -ne 'MATCH') {
     $result.next_action += ' 请在任务边界核对规则版本差异，保留已有角色与历史；不要直接覆盖。'
 }
-if ($AsJson) { $result | ConvertTo-Json -Depth 4 } else {
+if ($AsJson) { $result | ConvertTo-Json -Depth 10 } else {
     Write-Output $result.next_action
     Write-Output "Stage: $($result.stage); local state only; may_start_mission=false"
     if ($result.diagnostic) { Write-Output "Diagnostic: $($result.diagnostic)" }

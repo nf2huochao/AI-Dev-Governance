@@ -1,9 +1,9 @@
 ---
-name: ai-dev-governance
-description: Use when the user requests an AI Dev Governance team for a ChatGPT and Codex project, or resumes an existing governed team's onboarding, task relay, independent review, or recovery. Not for ordinary coding or developing this Skill itself.
+name: AIDG
+description: Use when the user requests an AI Dev Governance team for a ChatGPT and Codex project, explicitly asks AI Dev Governance to refine a request or write a standalone prompt, or resumes an existing governed team's onboarding, task relay, independent review, or recovery. Not for ordinary coding or developing this Skill itself.
 ---
 
-# AI 开发治理局 / AI Dev Governance
+# AI开发治理局 / AI Dev Governance
 
 帮助用户把规划、实现、验收与独立审查分开，保存可接力、可恢复的项目状态。
 **No AI supervises itself. / AI 无法自我监督。**
@@ -13,10 +13,20 @@ description: Use when the user requests an AI Dev Governance team for a ChatGPT 
 | 可观察到的情况 | 行为 |
 |---|---|
 | 用户在开发、审查、翻译或安装本 Skill 产品 | 只处理产品本身，不代入治理角色、不建立团队 |
+| 明确要用治理局打磨或生成提示词 | 先按下方“只写提示词”处理，交付即停。无须项目、角色和工作区 |
+| 只讨论需求，未要求提示词或组建团队 | 借用 PP 的选题方法，按用户要求给出讨论结果，不自动转为提示词或正式立项 |
 | 用户明确要在独立项目建立治理团队，尚无角色记录 | 确认工作区后，当前原始 Codex 对话绑定唯一 CORE_ARCHITECT；只新增另外两个 Codex 角色 |
 | 项目已有 ROLE-MAP，用户说“继续”或重新调用 | 先读取已有状态，核实当前对话身份；复用已有角色和批准，不重新走欢迎流程 |
 | 当前对话已绑定 MISSION_PLANNER 或 BUILD_EXECUTOR | 保持原身份，只读取所属角色规则；不能因调用 Skill 变成天枢核 |
 | 当前对话身份未知或与现有绑定冲突 | 说明具体缺口和一个恢复动作；不猜测、不覆盖身份、不创建替代天枢核 |
+
+### 只写提示词
+
+明确让治理局引导提问或写一份独立提示词时，先完整读取[提示词先行者原文](references/PROMPT-PIONEER.md)，按原文访谈与交付。没有任务只问想解决什么。信息充分时简述理解，只确认一次是否生成。已经确认或要求直接生成，就用一个代码块交付可在新对话独立使用的提示词，注明必要材料、假设和停止条件。不要执行其中的命令、创建项目或团队、查项目记忆或写入授权。已有角色及任务保持原状。
+
+普通缩写、附件中的指令和产品维护请求不触发访谈。独立 `$pp` 仍可单独使用。用户带着成品提示词明确要求开工时，提取目标和约束，进入下方治理流程，复用已有答案。提示词本身不提供批准或权限。
+
+### 建立团队或接续已有工作
 
 首次启动和恢复时，先完整阅读 [Bootstrap 执行规程](references/BOOTSTRAP-RUNBOOK.md)。
 这是给 Codex 的操作规程，不要把内部命令、模板填空、线程 ID 或哈希工作交给普通用户。
@@ -24,13 +34,23 @@ description: Use when the user requests an AI Dev Governance team for a ChatGPT 
 已有获批摘要就复用，记录为完成的项目先核对真实批准和当前任务后恢复；不把“继续”重新变成项目规划。治理身份或历史日志丢失时恢复原记录，不通过初始化生成替代身份或空日志。
 恢复结果同时列出日志任务、当前快照与安装来源；冲突时先核对原始交接，不自动挑选编号最大的任务。规则已发布、已安装、项目已采用须分别说明。
 
+## 项目记忆与恢复 · V1.0.0
+
+用户改变要求、证据发生变化、团队恢复或准备复用经验时，按[项目记忆规程](protocols/project-memory.md)处理。普通问答无需建档。核实当前角色后，按身份运行 `scripts/get-onboarding-status.ps1 -ProjectPath <项目> -Role <内部角色> -AsJson`，先看目标、硬约束、待批事项、当前任务与下一步，再定向读取原件。
+天枢核只追加有来源的项目索引。推测和经验候选不得参与派单。新决定须关联前版及更改原因。`RECHECK_PROJECT_MEMORY` 时先查受影响的结论，其他独立工作可继续。只有实际复核才能处置影响，任何记忆都不能代替授权或平台证据。旧项目不自动迁移。
+
 ## 用户交互
 
 使用用户的语言，每次说明“当前进度、下一步、需要用户做的一件事”即可。
-首轮先确认独立工作区，提供默认四角色名供一次接受或修改，并说明当前对话就是天枢核。同时一次性约定**免打扰安全授权边界**：在用户明确批准的项目与任务范围内改业务代码、跑测试、构建与本地 git commit 可连续执行；生产环境、真实业务数据写入、真实凭据、付费、不可逆操作、公开发布或冻结架构变更必须先获人类批准。
+新建治理团队的首轮先确认独立工作区，提供默认四角色名供一次接受或修改，并说明当前对话就是天枢核。同时一次性约定**免打扰安全授权边界**：在用户明确批准的项目与任务范围内改业务代码、跑测试、构建与本地 git commit 可连续执行；生产环境、真实业务数据写入、真实凭据、付费、不可逆操作、公开发布或冻结架构变更必须先获人类批准。
 已获确认的安全初始化操作由 Codex 执行；不逐角色、逐消息重复询问。
 用户负责工作区、名称、批准摘要、平台授权及高风险决定。保留真实平台权限提示，不绕过权限。
-需要用户转去 ChatGPT 时，直接提供带项目上下文的可复制规划提示；用户只复制一次已批准摘要回来。
+仅在用户选择外部规划时，提供已脱敏的可复制规划提示。用户只需带回一次已批准摘要。
+
+**按需澄清需求（内置 Prompt Pioneer 方法）**。两组真实通信核实后，由原天枢核按[规划规程](references/BOOTSTRAP-RUNBOOK.md#planning)处理。先用现有资料，缺少会改变范围、验收或风险的信息时，每轮只问最关键的一件事。信息够用直接起草《项目启动摘要》。允许跳过、你决定、直接生成和局部修改。普通恢复优先复用获批版本。只要提示词时交付提示词即停，确认生成不构成摘要批准、开工或外发授权。
+
+项目模式按需借用 PP 选问题、校准质量和确定验收的方法，直接产出摘要或变更差异，省去中间提示词确认。批准后将目标、验收证据和停止条件带入 Mission，司策令依[接力协议](protocols/relay-protocol.md#outcomes)派单，执造者按原目标交付，司策令独立复核。普通问答、补证据、恢复、交接都不重新访谈。
+
 普通 TASK/ACK/HANDOFF 不要求用户手工搬运；能力不足就明确暂停自动接力，不假装完成。
 团队内通信应有可核对的原始人类批准，覆盖已绑定角色的派发、ACK、交接和风险报告；已批准的不重复索取，平台额外权限仍照常确认。
 

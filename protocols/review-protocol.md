@@ -10,8 +10,10 @@
 
 ```text
 REVIEW
-TASK-ID:
+PROJECT_ID:
+TASK_ID:
 Reviewer: Mission Planner
+Outcome ID:
 Acceptance Criteria:
 Evidence Checked:
 Tests Checked:
@@ -28,6 +30,10 @@ Next Action:
 ```
 
 Review 必须检查实际改动、Commit、测试结果、Counter Evidence、已知限制和是否超出 Scope。
+
+按原用户的使用方式核对约定结果。新任务的 `Outcome ID` 必须与合同和本轮交接一致。逐项核对预期、观测值、反例和未完成项。`Achieved Delivery Level` 只列有证据的层级，多项用英文逗号分隔，不从一个层级推断另一个。`Core End-to-End Evidence` 填本项目内相对文件路径，里面列出此次实际核验的依据。涉及用户判断要核对原始反馈，不代签。
+
+新任务记 PASS 前，写入器会比对派发的层级、最近一次交接和最终 `review_ref` 中的 `Decision: PASS`、层级与证据路径。独立读取和判断由司策令负责，脚本无法认证内容真实性。证据不足可以 REWORK、BLOCKED 或 ESCALATE，不能降低标准或覆盖旧文件。
 交付层级是证据说明，不增加新的 PASS 状态或角色权限。TASK Contract 在派发前明确 Required Delivery Level 与核心完整流程：例如真实输入经生产链路到用户可见结果；不能在交付后把真实接通目标降成隔离测试通过。实现、隔离测试、真实连接与用户验收分别举证，未知保持未知。
 
 先安排能证明核心、非平庸完整流程的工作，再扩展周边功能；已有真实权限缺口只阻断相关连接步骤，不靠堆 UI/fixture PASS 替代，也不扩大凭据/联网权限。局部 TASK 的 PASS 不表示产品功能完整：天枢核依据用户目标核对未接通/未验收清单，再决定 Mission/Gate，不以 PASS 数或测试数量替代可用性。

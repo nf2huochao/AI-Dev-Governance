@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 418" width="1080" height="418" role="img" aria-label="三个对话，如何交付一次修改？">
+<title>三个对话，如何交付一次修改？</title>
+<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#efb967"/></marker></defs>
+<g font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="1080" height="418" rx="16" fill="#103c41" stroke="none" stroke-width="2"/>
+<text x="38" y="45" font-size="18" font-weight="750" fill="#efb967" text-anchor="start">01   /   TASK RELAY</text>
+<text x="36" y="94" font-size="37" font-weight="700" fill="#fff9eb" text-anchor="start">三个对话，如何交付一次修改？</text>
+<ellipse cx="998" cy="49" rx="99" ry="30" transform="rotate(-33 998 49)" stroke="#efb967" stroke-opacity=".32" stroke-width="1.6" fill="none"/>
+<ellipse cx="998" cy="49" rx="99" ry="30" transform="rotate(2 998 49)" stroke="#efb967" stroke-opacity=".32" stroke-width="1.6" fill="none"/>
+<ellipse cx="998" cy="49" rx="99" ry="30" transform="rotate(37 998 49)" stroke="#efb967" stroke-opacity=".32" stroke-width="1.6" fill="none"/>
+<circle cx="998" cy="49" r="7" fill="#efb967"/>
+<rect x="36" y="160" width="274" height="112" rx="16" fill="#1a5054" stroke="#53817c" stroke-width="2"/>
+<text x="173" y="205" font-size="32" font-weight="650" fill="#fff9eb" text-anchor="middle">天枢核</text>
+<text x="173" y="243" font-size="22" font-weight="500" fill="#9ae3d4" text-anchor="middle">明确目标与边界</text>
+<rect x="400" y="160" width="280" height="112" rx="16" fill="#1a5054" stroke="#53817c" stroke-width="2"/>
+<text x="540" y="205" font-size="32" font-weight="650" fill="#fff9eb" text-anchor="middle">司策令</text>
+<text x="540" y="243" font-size="22" font-weight="500" fill="#9ae3d4" text-anchor="middle">拆任务，独立验收</text>
+<rect x="770" y="160" width="274" height="112" rx="16" fill="#1a5054" stroke="#53817c" stroke-width="2"/>
+<text x="907" y="205" font-size="32" font-weight="650" fill="#fff9eb" text-anchor="middle">执造者</text>
+<text x="907" y="243" font-size="22" font-weight="500" fill="#9ae3d4" text-anchor="middle">实现，测试，交证据</text>
+<path d="M310 191 H388" stroke="#efb967" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<path d="M680 191 H758" stroke="#efb967" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<path d="M770 244 H692" stroke="#efb967" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<path d="M400 244 H322" stroke="#efb967" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<text x="355" y="144" font-size="20" font-weight="650" fill="#efb967" text-anchor="middle">目标</text>
+<text x="725" y="144" font-size="20" font-weight="650" fill="#efb967" text-anchor="middle">派发</text>
+<text x="725" y="301" font-size="20" font-weight="650" fill="#efb967" text-anchor="middle">交接</text>
+<text x="355" y="301" font-size="20" font-weight="650" fill="#efb967" text-anchor="middle">阶段结果</text>
+<path d="M36 324 H1044" stroke="#53817c" stroke-width="3" fill="none"  stroke-dasharray="6 7"/>
+<text x="38" y="366" font-size="26" font-weight="700" fill="#efb967" text-anchor="start">外参师   /   可选</text>
+<text x="283" y="366" font-size="25" font-weight="500" fill="#fff9eb" text-anchor="start">重要节点独立看原始证据，不参与日常派单。</text>
+</g></svg>

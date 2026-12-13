@@ -1,5 +1,5 @@
 {
-  "package_version": "0.1.7",
+  "package_version": "1.0.0",
   "files": [
     "SKILL.md",
     "LICENSE",
@@ -32,6 +32,12 @@
     "roles/mission-planner.md",
     "scripts/check-bootstrap.ps1",
     "scripts/add-relay-event.ps1",
+    "scripts/add-project-memory.ps1",
+    "scripts/project-memory.ps1",
+    "scripts/project-evidence.ps1",
+    "scripts/project-context.ps1",
+    "scripts/project-planning.ps1",
+    "protocols/project-memory.md",
     "scripts/check-relay-behavior.ps1",
     "scripts/check-mcp-target.ps1",
     "scripts/get-advisor-connection-request.ps1",
@@ -48,6 +54,7 @@
     "scripts/role-map-parser.ps1",
     "scripts/validate-governance.ps1",
     "references/BOOTSTRAP-RUNBOOK.md",
+    "references/PROMPT-PIONEER.md",
     "docs/FIRST-USE-ONBOARDING.zh-CN.md",
     "docs/PROJECT-PLANNING-PROMPT.zh-CN.md",
     "docs/MCP-EXTERNAL-ADVISOR-SETUP.zh-CN.md",

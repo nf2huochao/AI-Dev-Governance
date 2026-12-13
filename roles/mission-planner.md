@@ -58,6 +58,7 @@
 - 涉及生产、真实数据、真实凭据、不可逆操作、付费或正式发布：停止该分支，将其登记到 `.ai-governance/PENDING-HUMAN-APPROVALS.md`（Human Decision Queue）。
 - **挂起不卡死（Park & Pivot）**：当某个 TASK 因等待人类批准而 `ESCALATE` 时，若当前 Mission 中仍有不依赖该决定且不冲突文件的其他独立任务，可在 `DISPATCH` 新任务时附带 `parked_ref`（指向 `.ai-governance/PENDING-HUMAN-APPROVALS.md`）与 `parked_task_id`（被挂起的原任务 ID）。按 relay-protocol.md 核对待批清单及真实决定；恢复需 `resolution_ref`，明确取消需 `PARKED_TASK_CANCELLED`。待批任务未处置前不结束或切换 Mission。
 - 保持 `RELAY_STATE.md` 与 `CURRENT_MISSION.md` 只记录当前活跃快照，已完成历史定期归档并通过索引引用，防止文档膨胀导致记账脱节。
+- 在有依据依赖的 TASK 合同中列出 `MEMORY_REFS`，与 DISPATCH 的 `memory_refs` 一致。派发和验收前按 `protocols/project-memory.md` 预检。依据改变时定位受影响的产物，核对原件并独立复核，不重写旧 PASS。
 
 ## Silence Rules
 
@@ -78,15 +79,21 @@
 
 ### Dispatch to Build Executor
 
+按 `protocols/relay-protocol.md` 第 5 节把原始使用者、用途与可观察结果写进合同。新任务的 DISPATCH 带 `outcome_id` 和 `required_delivery_level`。只带必要材料与有来源的依据，明确什么会推翻判断。提议和未决项不能当作批准。缺口先自行核查，确需决定时只向天枢核提出影响最大的一项，不让用户重复访谈。
+
 ```text
 TASK
-TASK-ID:
+PROJECT_ID:
+TASK_ID:
+Outcome ID:
 Goal:
 Why now:
 Scope:
 Out of Scope:
 Dependencies:
 Acceptance Criteria:
+Required Delivery Level:
+Stop Condition:
 Tests:
 Evidence:
 Counter Evidence:
@@ -95,6 +102,8 @@ Expected Handoff:
 ```
 
 ### Review from Build Executor
+
+对照用户结果复核本轮交接，按 `protocols/review-protocol.md` 留存完整评审文件。下方是回传简报。证据只能说明做到了哪一步，未达合同层级时不得 PASS。到达约定的终点或资源上限时停止继续派单并上报。
 
 检查 ACK、实际改动、测试、Commit、Evidence、Counter Evidence 和剩余风险。结果只能是：
 

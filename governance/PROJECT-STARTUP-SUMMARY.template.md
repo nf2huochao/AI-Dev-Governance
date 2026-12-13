@@ -1,6 +1,6 @@
 # 项目启动摘要 / Project Startup Summary
 
-> 这份文件先是 `DRAFT`。只有用户亲自审查并明确批准后，才可将 `Approval Status` 改为 `APPROVED`，并复制给最初调用 Skill 的 Codex 对话。
+> 由原天枢核整理草稿。仅在外部规划时，用户才需将获批原文复制回原对话。
 
 Approval Status: DRAFT
 Approved By: {{HUMAN_GOVERNOR}}
@@ -25,10 +25,20 @@ Approved At: {{APPROVAL_DATE}}
 - Acceptance Standard:
 - Initial Phase Plan:
 
+## Evidence and assumptions
+
+- Confirmed inputs and sources:
+- Observable user outcome and acceptance evidence:
+- Quality examples and unacceptable results (when relevant):
+- Evidence to check, who judges it, and what would disprove success:
+- Time or cost limit and stop condition (when relevant):
+- Proposed defaults and assumptions (unverified):
+
 ## Open decisions
 
 - Undecided Items:
+- Deferred items and affected work that must wait:
 
 ## User approval
 
-用户必须亲自审查目标、范围、排除事项、计划和验收标准。批准后将上面的 `Approval Status: DRAFT` 改为 `Approval Status: APPROVED`，不得由 AI 代替用户批准。
+用户明确批准本版目标、范围、排除项、计划和验收标准后，才可将唯一的状态行更新为 `Approval Status: APPROVED`。批准摘要不自动核实假设或授予执行、外发等权限。

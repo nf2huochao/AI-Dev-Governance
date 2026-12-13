@@ -19,6 +19,7 @@ $validTransitions = @{}; foreach ($p in $contract.transitions.PSObject.Propertie
 $actorRules = @{}; foreach ($p in $contract.actors.PSObject.Properties) { $actorRules[$p.Name] = @($p.Value) }
 $controlEvents = @($contract.control_events)
 . (Join-Path $PSScriptRoot 'role-map-parser.ps1')
+. (Join-Path $PSScriptRoot 'project-evidence.ps1')
 $mapPath = Join-Path $project '.ai-governance/ROLE-MAP.md'
 $registry = $null
 $mapText = ''
@@ -39,28 +40,27 @@ function Require-Text([object]$Event, [string]$Property, [int]$Number) {
     }
 }
 
-function Check-Reference($Event, [string]$Property, [int]$Number, [switch]$TaskArtifact) {
+function Check-Reference($Event, [string]$Property, [int]$Number, [switch]$TaskArtifact, [switch]$ReturnText) {
     Require-Text $Event $Property $Number
     $ref = [string]$Event.$Property
-    if ([IO.Path]::IsPathRooted($ref)) { throw "EVIDENCE_PATH_OUTSIDE_PROJECT: $Property" }
-    $path = [IO.Path]::GetFullPath((Join-Path $project $ref))
-    $prefix = $project.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
-    if (-not $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw "EVIDENCE_PATH_OUTSIDE_PROJECT: $Property" }
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "RELAY_EVIDENCE_NOT_FOUND: $Property" }
-    $item = Get-Item -LiteralPath $path
-    while ($item.FullName -ne $project) {
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "RELAY_EVIDENCE_LINK_FORBIDDEN: $Property" }
-        $item = Get-Item -LiteralPath (Split-Path -Parent $item.FullName)
-    }
-    if ((Get-Item -LiteralPath $path).Length -eq 0) { throw "RELAY_EVIDENCE_EMPTY: $Property" }
+    $path = Resolve-ProjectEvidence $project $ref $Property
     if ($TaskArtifact) {
         $text = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)
         foreach ($field in @('PROJECT_ID','TASK_ID')) {
             $value = Get-RoleMapField $text $field
             if ($value -ne [string]$Event.($field.ToLowerInvariant())) { throw "RELAY_ARTIFACT_CONTEXT_MISMATCH: $Property / $field" }
         }
+        if ($Property -eq 'contract_ref') {
+            $basis = Get-RoleMapField $text 'MEMORY_REFS'
+            if ($basis -or $Event.memory_refs) {
+                $expected = @($basis -split '\s*,\s*' | Sort-Object -Unique)
+                $actual = @($Event.memory_refs | Sort-Object -Unique)
+                if (($expected -join ',') -ne ($actual -join ',')) { throw 'MEMORY_CONTRACT_MISMATCH' }
+            }
+        }
     }
     # Existence and context establish a local link, never platform authenticity.
+    if ($ReturnText) { return $text }
 }
 
 $previous = $null
@@ -77,6 +77,43 @@ $legacyFormalEvents = 0
 $closedMissions = @{}
 $bindingsChecked = $false
 $parkedTasks = @{}
+
+# Preserve old untagged logs. For new outcome-linked contracts, compare the
+# original dispatch with the latest handoff and the planner's actual PASS record.
+$outcome=$null
+$outcomeLinkedTasks=0
+function Get-OutcomeValue($Text,$Name) {
+    $value=Get-RoleMapField $Text $Name
+    if (!(Test-ConcreteRoleIdentity $value)) { throw "OUTCOME_FIELD_REQUIRED: $Name" }
+    return $value
+}
+
+function Read-OutcomeContract($Dispatch,$Text) {
+    if ($Dispatch.PSObject.Properties.Name -notcontains 'outcome_id' -and
+        $Dispatch.PSObject.Properties.Name -notcontains 'required_delivery_level' -and
+        $Text -notmatch '(?im)^[ \t]*Outcome ID[ \t]*:') { return }
+    $id=Get-OutcomeValue $Text 'Outcome ID'
+    $level=Get-OutcomeValue $Text 'Required Delivery Level'
+    if ($id -cne $Dispatch.outcome_id) { throw 'OUTCOME_ID_MISMATCH: contract' }
+    if ($level -notin @('IMPLEMENTED','ISOLATED_TESTED','LIVE_CONNECTED','USER_ACCEPTED') -or
+        $level -ne $Dispatch.required_delivery_level) { throw 'OUTCOME_LEVEL_MISMATCH: contract' }
+    $null=Get-OutcomeValue $Text 'Acceptance Criteria'
+    $null=Get-OutcomeValue $Text 'Stop Condition'
+    return @{Id=$id;Level=$level}
+}
+
+function Confirm-OutcomeLinks($Outcome,$Handoff,$Review) {
+    foreach ($record in @($Handoff,$Review)) {
+        if ((Get-OutcomeValue $record 'Outcome ID') -cne $Outcome.Id) { throw 'OUTCOME_ID_MISMATCH: handoff or review' }
+        $levels=(Get-OutcomeValue $record 'Achieved Delivery Level') -split '\s*,\s*'
+        if ($levels -notcontains $Outcome.Level) { throw 'OUTCOME_LEVEL_MISMATCH: required delivery not evidenced' }
+    }
+    $null=Get-OutcomeValue $Handoff 'Observed Result'
+    if ((Get-OutcomeValue $Review 'Required Delivery Level') -ne $Outcome.Level) { throw 'OUTCOME_LEVEL_MISMATCH: review' }
+    if ((Get-OutcomeValue $Review 'Decision') -ne 'PASS') { throw 'OUTCOME_REVIEW_NOT_PASS' }
+    $ref=Get-OutcomeValue $Review 'Core End-to-End Evidence'
+    $null=Resolve-ProjectEvidence $project $ref 'Core End-to-End Evidence'
+}
 
 function Check-ParkedResolution($Event, $Task, [int]$Number, [string]$Decision) {
     Check-Reference $Event 'resolution_ref' $Number -TaskArtifact
@@ -97,6 +134,15 @@ foreach ($line in $lines) {
     } catch { throw "Invalid JSON object at event $count" }
     Require-Text $event 'event' $count
     Require-Text $event 'project_id' $count
+    if ($event.PSObject.Properties.Name -contains 'memory_refs') {
+        if ($event.event -ne 'DISPATCH' -or $event.memory_refs -isnot [array] -or !$event.memory_refs.Count) { throw 'MEMORY_REFS_REQUIRE_DISPATCH_ARRAY' }
+        foreach ($id in $event.memory_refs) {
+            if ($id -isnot [string] -or [string]::IsNullOrWhiteSpace($id)) { throw 'MEMORY_REF_ID_REQUIRED' }
+        }
+    }
+    if ($event.rechecks_task_id -and ($event.event -ne 'DISPATCH' -or !$event.memory_refs -or $event.rechecks_task_id -eq $event.task_id)) {
+        throw 'MEMORY_RECHECK_TARGET_INVALID'
+    }
     if ($null -eq $projectIdentity) { $projectIdentity = [string]$event.project_id }
     if ($event.project_id -ne $projectIdentity) { throw "RELAY_CONTEXT_MISMATCH: project changed at event $count" }
     if ($registry -and $event.project_id -ne $registry.ProjectId) { throw "RELAY_PROJECT_MISMATCH: event $count differs from ROLE-MAP" }
@@ -156,9 +202,17 @@ foreach ($line in $lines) {
         Require-Text $event 'thread_id' $count
         Require-Text $event 'schema_version' $count
         Check-Reference $event 'evidence_ref' $count
-        if ($state -eq 'DISPATCH') { Check-Reference $event 'contract_ref' $count -TaskArtifact }
-        if ($state -eq 'HANDOFF') { Check-Reference $event 'handoff_ref' $count -TaskArtifact }
-        if ($state -in @('REVIEW','PASS','REWORK')) { Check-Reference $event 'review_ref' $count -TaskArtifact }
+        if ($state -eq 'DISPATCH') {
+            $taskText=Check-Reference $event 'contract_ref' $count -TaskArtifact -ReturnText
+            $outcome=Read-OutcomeContract $event $taskText
+            $handoffText=$null
+        }
+        if ($state -eq 'HANDOFF') {
+            $handoffText=Check-Reference $event 'handoff_ref' $count -TaskArtifact -ReturnText
+        }
+        if ($state -in @('REVIEW','PASS','REWORK')) {
+            $reviewText=Check-Reference $event 'review_ref' $count -TaskArtifact -ReturnText
+        }
         if ($state -in @('DISPATCH','HANDOFF')) {
             $targetId = if ($state -eq 'DISPATCH') { 'BUILD_EXECUTOR' } else { 'MISSION_PLANNER' }
             $target = @($registry.Rows | Where-Object RoleId -eq $targetId)[0]
@@ -235,6 +289,10 @@ foreach ($line in $lines) {
     }
 
     if ($state -eq 'PASS') {
+        if ($outcome) {
+            Confirm-OutcomeLinks $outcome $handoffText $reviewText
+            $outcomeLinkedTasks++
+        }
         $completedTasks++; $closedTasks[$context.TaskId] = $true
         if ($strictMode) { $evidenceLinkedTasks++ }
     }
@@ -253,4 +311,4 @@ if ($formalCount -eq 0) {
 $completion = if ($previous -eq 'PASS' -and -not $parkedTasks.Count) { 'true' } else { 'false' }
 $waiting = if ($previous -eq 'DISPATCH') { '; runtime_state=WAITING_ACK' } else { '' }
 $evidenceStatus = if ($legacyFormalEvents -eq 0) { 'LOCAL_LINKS_VALID' } else { 'LEGACY_EVIDENCE_GAP' }
-Write-Output "Relay validation: PASS (structure valid; events=$count; formal_events=$formalCount; completed_tasks=0; declared_tasks=$completedTasks; evidence_linked_tasks=$evidenceLinkedTasks; pending_parked_tasks=$($parkedTasks.Count); evidence_status=$evidenceStatus; platform_attestation=false; final_state=$previous; structural_completion=$completion$waiting; validation_source=$validationSource)"
+Write-Output "Relay validation: PASS (structure valid; events=$count; formal_events=$formalCount; completed_tasks=0; declared_tasks=$completedTasks; evidence_linked_tasks=$evidenceLinkedTasks; outcome_linked_tasks=$outcomeLinkedTasks; pending_parked_tasks=$($parkedTasks.Count); evidence_status=$evidenceStatus; platform_attestation=false; final_state=$previous; structural_completion=$completion$waiting; validation_source=$validationSource)"

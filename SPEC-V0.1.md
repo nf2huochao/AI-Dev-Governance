@@ -1260,9 +1260,9 @@ Build Executor
 
 V0.1 的首次使用从调用 Skill 的第一刻起，就把当前原始 Codex 对话绑定为唯一 `CORE_ARCHITECT`，并进入临时 `BOOTSTRAP_STATE = ACTIVE`。Bootstrap 是状态，不是角色；不存在 `SETUP_ASSISTANT → CORE_ARCHITECT` 的角色转换。当前对话使用 `CURRENT_CONTEXT / REUSE_CURRENT`，只读检查工作区后仅为 `MISSION_PLANNER` 和 `BUILD_EXECUTOR` 创建两个新 Codex 对话。
 
-正式初始化必须保留批准摘要原文，并生成项目索引、开发规程和显示名映射；显示名不能替代固定内部身份。司策令和执造者必须是两个真实独立的 Codex 对话，不能由当前对话模拟，也不能复用其他项目线程。Core Architect 不得出现 `ROLE_THREAD_CREATED` 事件；Bootstrap 必须断言 `EXPECTED_NEW_CODEX_THREADS = 2`。`THREAD_ID`、实际通信目标句柄、`TASK_ID`、`EXECUTION_ID` 和 `OUTER_TASK_ID` 必须分开记录，不能凭字段名称互相替代。真实通信和 External Advisor MCP 目标必须由平台证据确认；无法确认时记录 `MANUAL_REQUIRED` 或 `CAPABILITY GAP`。
+正式初始化必须保留批准摘要原文，并生成项目索引、开发规程和显示名映射；显示名不能替代固定内部身份。司策令和执造者必须是两个真实独立的 Codex 对话，不能由当前对话模拟，也不能复用其他项目线程。Core Architect 不得出现 `ROLE_THREAD_CREATED` 事件；Bootstrap 必须断言 `EXPECTED_NEW_CODEX_THREADS = 2`。`THREAD_ID`、实际通信目标句柄、`TASK_ID`、`EXECUTION_ID` 和 `OUTER_TASK_ID` 必须分开记录，不能凭字段名称互相替代。真实通信必须由平台证据确认。自 v0.1.7 起，外参师接入可选。选用 MCP 时必须核实目标，无法确认时对该连接记录 `MANUAL_REQUIRED` 或 `CAPABILITY GAP`。
 
-未通过的启动检查不得显示为成功，天枢核不能在摘要批准、工作区确认、独立通信和 MCP 能力均未就绪前发布首个 Mission。结构化治理文件不得冒充平台原始证据；如果平台没有可认证的原始线程、消息和执行记录接口，启动状态必须是 `MANUAL_REQUIRED`。初始化脚本必须幂等并跳过已有文件，不覆盖批准摘要、角色规则或用户资料。
+未通过的启动检查不得显示为成功，发布首个 Mission 前，天枢核须核实工作区、角色身份、独立通信、获批摘要和真实启动授权，确认没有未解决的通信阻断。未配置 MCP 不阻断启动。结构化治理文件不得冒充平台原始证据；如果平台没有可认证的原始线程、消息和执行记录接口，启动状态必须是 `MANUAL_REQUIRED`。初始化脚本必须幂等并跳过已有文件，不覆盖批准摘要、角色规则或用户资料。
 
 ## 24.1 用户资料和初始化交付物
 

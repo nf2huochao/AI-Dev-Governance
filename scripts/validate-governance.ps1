@@ -42,6 +42,8 @@ foreach ($role in @('CORE_ARCHITECT','MISSION_PLANNER','BUILD_EXECUTOR','EXTERNA
 }
 
 $eventsPath = Join-Path $governanceRoot 'RELAY_EVENTS.jsonl'
+. (Join-Path $PSScriptRoot 'project-memory.ps1')
+$null = Read-ProjectMemory -Project $project
 $lineNumber = 0
 foreach ($line in (Get-Content -LiteralPath $eventsPath)) {
     $lineNumber++

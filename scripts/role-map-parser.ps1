@@ -6,7 +6,7 @@ function Remove-RoleMapCodeTicks {
 
 function Get-RoleMapField {
     param([string]$Text, [string]$Name)
-    $found = [regex]::Matches($Text, '(?im)^\s*' + [regex]::Escape($Name) + '\s*:\s*([^\r\n]*)\r?$')
+    $found = [regex]::Matches($Text, '(?im)^[ \t]*' + [regex]::Escape($Name) + '[ \t]*:[ \t]*([^\r\n]*)\r?$')
     if ($found.Count -gt 1) { throw "ROLE_MAP_MALFORMED: duplicate $Name field" }
     if ($found.Count -eq 0) { return '' }
     Remove-RoleMapCodeTicks $found[0].Groups[1].Value
@@ -60,6 +60,7 @@ function Read-RoleMap {
         ProjectName = Get-RoleMapField $text 'PROJECT_NAME'
         ProjectShortName = Get-RoleMapField $text 'PROJECT_SHORT_NAME'
         BootstrapState = $bootstrap
+        MemorySchema = Get-RoleMapField $text 'PROJECT_MEMORY_SCHEMA'
         OuterTaskId = Get-RoleMapField $text 'OUTER_TASK_ID'
         Rows = $rows.ToArray()
     }

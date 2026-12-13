@@ -40,6 +40,8 @@ SEND → YIELD → WAKE → ACT
 
 ## 3. State machine
 
+For tasks with recorded dependencies, follow [project memory](project-memory.md). Before dispatch or acceptance, preview the proposed local entry with `add-relay-event.ps1 -CheckOnly`. Record actual events only after they occur. Check current evidence on new actions and preserve historical decisions.
+
 ### Normal path
 
 ```text
@@ -84,17 +86,34 @@ REVIEW → ESCALATE
 
 ## 5. TASK Contract
 
+<a id="outcomes"></a>
+
+### 从获批需求到可验证结果
+
+新发的正式任务以获批摘要和当前 Mission 为依据。司策令为本次要证明的用户结果取简短、稳定的 `Outcome ID`，由团队填写，用户无需操作。与已登记的 `MEMORY_REFS` 共同使用，前者标明要证明什么，后者保留依据版本。按“谁在什么条件下做什么，应得到什么”的方式写具体标准。标清假设、反例、必要资料和停止条件，能省略的空项不追问。复杂任务拆分时保留同一用户目标，每个任务只承诺它实际要证明的交付层级。
+
+- 在现有 schema 2 的 DISPATCH 附 `outcome_id` 和 `required_delivery_level`，与合同里的 `Outcome ID`、`Required Delivery Level` 一致。选择 IMPLEMENTED、ISOLATED_TESTED、LIVE_CONNECTED、USER_ACCEPTED 中已约定的一项。`Acceptance Criteria` 和 `Stop Condition` 首行要有实际内容。详细标准可以另附。所有下列文件沿用 `PROJECT_ID` 与 `TASK_ID`，字段各占一行。
+- 执造者在 HANDOFF 如实写 `Observed Result`、`Outcome ID` 和有证据的 `Achieved Delivery Level`。只做到部分也可交接或说明阻断。司策令按[验收协议](review-protocol.md)复核，退回时保留原交接，新证据另存，复核最新一轮。
+- `check-relay.ps1` 和原写入器在带上述标记的任务中校验对应关系。旧合同及事件均未标记时保持兼容，不补造编号或历史。`outcome_linked_tasks` 仅计本地关联完整的 PASS，不能证明业务成功。
+- 对已填写 `User Outcome` 的当前 Mission，写入器也会拒绝完全漏标的新派单。该规则只针对新派单，不根据当前 Mission 追改以往任务。
+
+例如报价员要导出总价正确的报价单。`QUOTE-TOTAL` 在合同中约定“用指定应用打开导出文件，3 件 × 20 元显示 60 元”，停止条件为“完成一次获准核验或达到约定上限，不外发”。只有本地计算结果时可报告进展，仍缺实际打开文件的证据。
+
 司策令派发前必须提供：
 
 ```text
 TASK
-TASK-ID:
+PROJECT_ID:
+TASK_ID:
+Outcome ID:
 Goal:
 Why now:
 Scope:
 Out of Scope:
 Dependencies:
 Acceptance Criteria:
+Required Delivery Level:
+Stop Condition:
 Tests:
 Evidence:
 Counter Evidence:
@@ -127,8 +146,12 @@ ACK 发送成功后，Build Executor 继续自己的 TASK 工作；Mission Plann
 
 ```text
 HANDOFF
-TASK-ID:
+PROJECT_ID:
+TASK_ID:
 Status: COMPLETE | BLOCKED
+Outcome ID:
+Observed Result:
+Achieved Delivery Level:
 Changed Files:
 Commit:
 Tests Run:

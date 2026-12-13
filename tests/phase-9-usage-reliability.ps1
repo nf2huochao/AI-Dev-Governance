@@ -49,6 +49,52 @@ function TraceAll($turns){
 $send=@{type='mcpToolCall';id='send-1';tool='send_message_to_thread';status='completed';arguments=@{threadId='te';prompt='DISPATCH T1'}}
 try{
     $p=New-Project 'relay';$log=Join-Path $p '.ai-governance/RELAY_EVENTS.jsonl'
+    Case 'PP outcome and delivery evidence survive real writer rejection and rework' {
+        $q=New-Project 'outcomes'
+        $dir=Join-Path $q '.ai-governance'
+        $history=Join-Path $dir 'RELAY_EVENTS.jsonl'
+        W (Join-Path $dir 'CURRENT_MISSION.md') "- Mission ID: M1`n- User Outcome: Export opens with total`n"
+        $r=Append $q (Event 'DISPATCH')
+        Assert ($r.Code -ne 0 -and $r.Text -match 'MISSION_OUTCOME_REQUIRED' -and !(Get-Item $history).Length) 'Dispatch dropped the current user outcome'
+        $header="PROJECT_ID: usage-fixture`nTASK_ID: T1`nOutcome ID: EXPORT`n"
+        $criteria="Acceptance Criteria: Export opens with amount 60`nRequired Delivery Level: LIVE_CONNECTED`nStop Condition: One approved test`n"
+        $dispatch=Event 'DISPATCH'
+        $dispatch.outcome_id='EXPORT'
+        $dispatch.required_delivery_level='LIVE_CONNECTED'
+        W (Join-Path $dir 'task.md') ($header+$criteria.Replace('Export opens with amount 60',''))
+        $r=Append $q $dispatch
+        Assert ($r.Code -ne 0 -and $r.Text -match 'OUTCOME_FIELD_REQUIRED' -and !(Get-Item $history).Length) 'Empty criterion silently accepted'
+        W (Join-Path $dir 'task.md') ($header+$criteria)
+        foreach($e in @($dispatch,(Event 'ACK'),(Event 'WORKING'))){$r=Append $q $e;Assert ($r.Code -eq 0) $r.Text}
+        $handoff=Event 'HANDOFF';$handoff.handoff_ref='.ai-governance/partial.md'
+        W (Join-Path $dir 'partial.md') ($header+"Observed Result: Local sample opens`nAchieved Delivery Level: ISOLATED_TESTED`n")
+        $review=Event 'REVIEW';$review.review_ref='.ai-governance/partial-review.md'
+        W (Join-Path $dir 'partial-review.md') ($header+"Decision: REWORK`n")
+        foreach($e in @($handoff,$review)){$r=Append $q $e;Assert ($r.Code -eq 0) $r.Text}
+        $pass=Event 'PASS';$pass.review_ref='.ai-governance/final.md'
+        $result=$header+"Decision: PASS`nRequired Delivery Level: LIVE_CONNECTED`nAchieved Delivery Level: LIVE_CONNECTED`nCore End-to-End Evidence: .ai-governance/result.txt`n"
+        W (Join-Path $dir 'final.md') $result
+        $hash=(Get-FileHash $history).Hash
+        $r=Append $q $pass
+        Assert ($r.Code -ne 0 -and $r.Text -match 'OUTCOME_LEVEL_MISMATCH' -and (Get-FileHash $history).Hash -eq $hash) 'Local sample was counted as a live connection'
+        $redo=Event 'REWORK';$redo.review_ref=$review.review_ref
+        $work=Event 'WORKING';$work.event_id='working-again'
+        $fixed=Event 'HANDOFF';$fixed.event_id='handoff-again';$fixed.handoff_ref='.ai-governance/fixed.md'
+        W (Join-Path $dir 'fixed.md') ($header+"Observed Result: Fixture returned 60`nAchieved Delivery Level: LIVE_CONNECTED`n")
+        $second=Event 'REVIEW';$second.event_id='review-again';$second.review_ref=$pass.review_ref
+        foreach($e in @($redo,$work,$fixed,$second)){$r=Append $q $e;Assert ($r.Code -eq 0) $r.Text}
+        $hash=(Get-FileHash $history).Hash
+        $r=Append $q $pass
+        Assert ($r.Code -ne 0 -and $r.Text -match 'RELAY_EVIDENCE_NOT_FOUND') 'Missing local evidence was accepted'
+        W (Join-Path $dir 'result.txt') 'Synthetic regression fixture only. No platform communication or real live test.'
+        W (Join-Path $dir 'final.md') $result.Replace('EXPORT','IMPORT')
+        $r=Append $q $pass
+        Assert ($r.Code -ne 0 -and $r.Text -match 'OUTCOME_ID_MISMATCH' -and (Get-FileHash $history).Hash -eq $hash) 'Review switched the agreed outcome'
+        W (Join-Path $dir 'final.md') $result
+        $r=Append $q $pass;Assert ($r.Code -eq 0) $r.Text
+        $r=Run 'check-relay.ps1' @('-ProjectPath',$q)
+        Assert ($r.Code -eq 0 -and $r.Text -match 'outcome_linked_tasks=1' -and $r.Text -match 'platform_attestation=false') $r.Text
+    }
     Case 'validated writer executes the real local relay chain' {
         foreach($s in @('DISPATCH','ACK','WORKING','HANDOFF','REVIEW','PASS')){$r=Append $p (Event $s);Assert ($r.Code -eq 0) $r.Text}
         $r=Run 'check-relay.ps1' @('-ProjectPath',$p);Assert ($r.Code -eq 0 -and $r.Text -match 'evidence_linked_tasks=1') $r.Text
@@ -154,7 +200,8 @@ try{
         $discovery=Join-Path $run 'discovery';New-Item -ItemType Directory -Path $discovery|Out-Null
         foreach($name in @('current','old-test')){
             $dir=Join-Path $discovery $name;New-Item -ItemType Directory -Path $dir|Out-Null
-            W (Join-Path $dir 'SKILL.md') "---`nname: ai-dev-governance`ndescription: Synthetic regression fixture.`n---`n"
+            $key=if ($name -eq 'current') { 'AIDG' } else { 'ai-dev-governance' }
+            W (Join-Path $dir 'SKILL.md') "---`nname: $key`ndescription: Synthetic regression fixture.`n---`n"
         }
         $target=Join-Path $discovery 'target'
         $r=Run 'install-local-skill.ps1' @('-TargetPath',$target,'-DiscoveryRoots',$discovery,'-InspectOnly')

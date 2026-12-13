@@ -22,6 +22,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'project-planning.ps1')
 
 foreach ($path in @($RoleMapPath, $EventsPath, $PlatformEvidencePath)) {
     if (-not (Test-Path -LiteralPath $path)) { throw "STARTUP_EVIDENCE_NOT_FOUND: $path" }
@@ -40,7 +41,7 @@ $null = & (Join-Path $PSScriptRoot 'check-bootstrap.ps1') -EventsPath $EventsPat
 if (-not [string]::IsNullOrWhiteSpace($ApprovedSummaryPath)) {
     if (-not (Test-Path -LiteralPath $ApprovedSummaryPath)) { throw "APPROVED_SUMMARY_NOT_FOUND: $ApprovedSummaryPath" }
     $summary = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $ApprovedSummaryPath), [Text.Encoding]::UTF8)
-    if ($summary -notmatch '(?im)^\s*Approval Status\s*:\s*APPROVED\s*$' -and $summary -notmatch '(?im)^\s*用户审查与批准状态\s*[:：]\s*APPROVED\s*$') {
+    if (-not (Test-StartupSummaryMarker $summary)) {
         throw 'APPROVAL_REQUIRED: startup summary is not approved'
     }
 }

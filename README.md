@@ -1,157 +1,147 @@
-[English](README.en.md) | **简体中文**
+[**English**](README.en.md)　·　简体中文　·　安装后输入 `$AIDG`
 
-# AI 开发治理局 / AI Dev Governance
+# AI开发治理局 · AI Dev Governance
 
-**给 Codex 组一个看得见、随时能插话、离开电脑也不停工的三人开发班子。**
+**不懂代码，怎么知道 AI 做出来的软件，真的符合你的要求？**
 
-**核心原则：No AI supervises itself. / AI 无法自我监督。**
+AI开发治理局是一款装在 Codex 里的开源 Skill，帮你监督 AI 开发软件。你用自己的话说清楚想解决什么问题，它会和你一起定下**怎么试、看到什么结果才算做好**。
 
-<p align="center">
-  <img src="docs/images/four-roles-banner.png" alt="AI 开发治理局四角色协作全景" width="100%">
-</p>
+开工后，你能看到三个独立的 AI 对话，随时可以插话纠偏。一个盯住目标，一个写代码，另一个按约定检查成果。没做对就退回修改，没法验证就告诉你还差什么。**你不用读代码，也能知道哪些功能可以试用、哪些还没做完、哪些事需要你拍板。**
 
-## 解决哪三个真实痛点？
+![山水工坊中的四位协作者，从左至右分别负责方向、规划、实现和独立观察](docs/images/v1/atelier.webp)
 
-如果你已经在用 Codex 连续开发完整项目，你大概率遇到过这三个问题：
+[**v1.0.0 公开测试版**](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.0)　·　[下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.0/ai-dev-governance-v1.0.0.zip)　·　[首次使用](docs/FIRST-USE-ONBOARDING.zh-CN.md)　·　[更新记录](CHANGELOG.md)　·　[反馈问题](https://github.com/nf2huochao/AI-Dev-Governance/issues)　·　[Apache-2.0](LICENSE)
 
-1. **单对话写着写着就跑偏，还会自己验收自己**：同一个 AI 既定方案、又写代码、又跑测试、又宣布“已完成”，往往漏掉关键问题。
-2. **隐藏子代理是黑盒，没法随时插话纠偏**：子代理藏在后台，中间怎么想的看不到，跑偏了也没法点进去直接沟通。
-3. **人一离开电脑，开发就卡死干等**：AI 动不动停下来问一句“允许跑测试吗”，或者遇到一个待确认的小决定就把整个项目卡住不动。
+## 你负责做决定，AI 负责把结果验证清楚
 
-**AI 开发治理局的做法**：
-- **三个看得见的独立对话接力干活**：**天枢核（Core Architect）**把握全局方向，**司策令（Mission Planner）**拆任务并独立验收，**执造者（Build Executor）**专心写代码和测试。每个角色都在独立窗口里，历史可查、随时可插话。
-- **挂起不卡死（Park & Pivot）**：开机一次性约定免打扰安全边界（跑测试、改代码、本地提交默认放行）；真遇到需要你拍板的高风险决定，自动记入 `.ai-governance/PENDING-HUMAN-APPROVALS.md`（《等你回来批》清单）并挂起当前任务，立刻切去推进其他无依赖任务，等你回来集中审批。
-- **可选跨工具外部审查，不再强制配 MCP**：V0.1.7 取消了“必须先配通 ChatGPT MCP 才能开工”的硬门槛。三对话真实通信经核验、用户批准启动摘要后即可开始开发；需要第二视角把关时，可选用本机 **Claude Code CLI / Gemini CLI** 在已核实的只读权限下审查 `git diff`（无需 MCP），也可按需接入 MCP 顾问。
+| 你关心的事 | 治理局帮你做什么 |
+| --- | --- |
+| 我只有一个想法，不知道怎么提需求 | 内置的提示词先行者（PP）一次问一个关键问题，帮你理清要做什么、哪些先不做、最后怎么验收 |
+| AI 说测试通过了，我还要看什么 | 负责验收的对话核对实际操作、结果和失败记录，告诉你哪些已经验证，哪些还需要亲自试 |
+| 做了几天，怎么跟最初说的不一样了 | 对照你批准的目标和历次改动，指出偏差。你可以随时叫停或纠正方向 |
+| 我不在电脑前，遇到审批怎么办 | 把需要你决定的事情单独列出来。只要还有已授权、互不影响的工作，就先做那些 |
+| 换个对话，要从头解释吗 | 从项目记录找回之前的决定和上次交接的位置。记录有冲突时先核实，再接着做 |
 
----
+### 一条能亲手验证的要求长什么样？
 
-<a id="installation"></a>
+“加个保存按钮”说清了要做的功能。**“写完笔记，点保存，关掉软件再打开，刚写的内容还在”**，才说清了你要的结果。
 
-## 3 步快速开始（当前版本：`v0.1.7`）
+如果只看到了按钮，验收就还没结束。负责检查的对话要核对重新打开后的内容。要是当前环境打不开软件，它应该把这一步列为“未验证”，并告诉你怎么试。
 
-> 当前公开测试版为 v0.1.7。重新安装 Skill 不会自动迁移现有项目的治理规则；更新前先在任务边界核对版本差异。
+## 安装和第一次使用
 
-> **适用环境**：面向已在 Windows + Git + Codex 环境下连续开发项目的独立开发者与小团队（要求 Codex 具备跨对话创建与消息回唤能力）。
+本版主要在 Windows 上验证。完整团队需要 Codex 支持独立可见的对话、可核实的身份、相互发消息和回唤。只写提示词无需这些团队能力。外参师及 MCP 均可选。
 
-### 第 1 步：让 Codex 帮你安装（推荐）
-
-把下面这句话复制给 Codex：
+### 1. 复制一句话给 Codex 安装
 
 ```text
-请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v0.1.7 版本安装 AI Dev Governance Skill；先检查是否已有同名安装，有则先说明安全备份或更新方法，未经我确认不要覆盖。安装后请在新对话检查 Skill 是否被发现；已有项目先只读检查规则版本，不重建团队、不改写历史。
+请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v1.0.0 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
 ```
 
+安装完成后，在新 Codex 对话输入 **`$AIDG`**（全大写），选择 **AI开发治理局**。如果找不到，重启 Codex，再检查是否有同名旧版。已有项目请在任务交接结束后核对规则差异，安装新版不会自动升级正在运行的团队。
+
 <details>
-<summary>或者使用 Windows PowerShell 手动安装</summary>
+<summary>也可以用 Windows PowerShell 手动安装（需要 Git）</summary>
 
 ```powershell
 $src = Join-Path $env:TEMP ("ai-dev-governance-" + [guid]::NewGuid())
-git clone --depth 1 --branch v0.1.7 https://github.com/nf2huochao/AI-Dev-Governance.git $src
-if ($LASTEXITCODE -ne 0) { throw 'GitHub 下载失败，安装未执行' }
+git clone --depth 1 --branch v1.0.0 https://github.com/nf2huochao/AI-Dev-Governance.git $src
+if ($LASTEXITCODE -ne 0) { throw "GitHub download failed" }
 powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $src "scripts\install-local-skill.ps1")
 ```
 
+默认安装在当前用户主目录下的 `.agents/skills/AIDG`。安装器只复制运行清单里的文件，检测到同名安装会停止。没有 Git 时，下载上方运行包，解压后按[首次使用指南](docs/FIRST-USE-ONBOARDING.zh-CN.md)安装。
+
 </details>
 
-### 第 2 步：在你的项目目录新建对话并建立三人班子
+### 2. 选一种开始方式
 
-重启或打开 Codex，选中你要开发的独立项目文件夹，新建对话发送：
-
-```text
-$ai-dev-governance 帮我建立这个项目的治理团队：使用默认角色名；在我批准的项目和任务范围内改代码、跑测试、构建和本地 git commit 可连续执行；涉及生产环境、真实业务数据写入、真实凭据、付费、不可逆操作、公开发布或冻结架构变更时，记到待审批清单里挂起，先做其他不依赖的任务。
-```
-
-### 第 3 步：确认项目目标，直接接力开工
-
-当前对话自动成为唯一 **天枢核**，并另外建立 **司策令** 与 **执造者** 两个可见对话完成通信核验。确认项目目标与第一版范围后，团队立即进入 `Mission → TASK → HANDOFF → Review` 自动接力开发。
-
-详细操作见：[首次使用指南](docs/FIRST-USE-ONBOARDING.zh-CN.md) · [外参师可选审查指南](docs/MCP-EXTERNAL-ADVISOR-SETUP.zh-CN.md) · [中断与恢复指南](docs/FAILURE-RECOVERY.zh-CN.md)
-
----
-
-## 四个角色如何协同
+**想法还不成熟，先拿一份提示词。** 在新对话里发送下面这句话。
 
 ```text
-                    用户 / Human Governor
-                            │
-                目标确认 · 安全边界 · 集中审批
-                            │
-              ┌─────────────┴─────────────┐
-              │                           │
-       外参师 External Advisor        天枢核 Core Architect
-       (可选) 跨工具只读审查/MCP         方向 · Phase · Mission · Gate
-                                          │
-                                          ▼
-                                 司策令 Mission Planner
-                                 拆任务 · 派发 · 独立验收 · 挂起切线
-                                          │
-                                          ▼
-                                 执造者 Build Executor
-                                 编码 · 测试 · Commit · Handoff
-                                          │
-                                          └──────► 回到司策令验收
+$AIDG 我想做一个随手记东西的小工具。先帮我把想法整理成一份能交给新对话的提示词，先不开发。
 ```
 
-- **天枢核 / Core Architect**：把握项目全局、阶段（Phase）、关键里程碑（Gate）与架构边界，防止多轮开发后跑偏；不写日常业务代码。
-- **司策令 / Mission Planner**：把 Mission 拆成可执行、可验收的小 TASK，派发给执造者并独立审查结果（`PASS / REWORK / BLOCKED / ESCALATE`）；遇到需人类拍板的事项时登记挂起并切线推进无依赖任务。
-- **执造者 / Build Executor**：唯一正式业务代码写入者，专注实现、测试、修 Bug 和提交 Commit，不能给自己打 `PASS`。
-- **外参师 / External Advisor（可选增强）**：位于日常开发链之外，可在关键节点通过本地跨工具只读 CLI（如 Claude Code / Gemini CLI）或可选 MCP 读取真实工程证据，提供独立第二视角。
+PP 先看你已有的材料，只问最影响结果的一件事。你可以说“跳过”“你决定”“只修改保存方式”或“直接生成”。信息充分时，它会简短确认理解，随后给你一份能独立使用的提示词。直接生成会跳过确认。交付文本后即停，不建团队，也不自动执行其中的任务。
 
-日常接力遵循事件驱动：`SEND → YIELD → WAKE → ACT`，发送后让出执行权，不空转轮询。
+**已经知道要做什么，直接建团队。** 在自己的独立项目文件夹打开 Codex，发送下面这句话。
+
+```text
+$AIDG 用默认角色名建立团队。做一个本地笔记工具。输入文字点保存，关掉软件再打开，内容还在。只用测试笔记，不上传数据。先核实团队通信，再给我看项目启动摘要。
+```
+
+### 3. 确认边界，再决定开工
+
+当前对话保留为唯一天枢核。确认工作区、角色名和授权范围后，只新增司策令和执造者。团队先核实两组真实收发与回唤，再整理《项目启动摘要》。已有答案会沿用。你也可以到外部对话讨论，再把批准的摘要带回来一次。
+
+确认目标、排除项和验收方法后，你可以说“批准这版摘要，在约定范围内开工”。确认生成提示词、批准需求、授权执行是三件事。你可以一次说清，不必逐个角色重复批准。
+
+## 四个角色怎样接力
+
+![天枢核向司策令交代目标，司策令派发给执造者，交接后逐级报告。外参师按需独立审查](docs/images/v1/relay-zh.svg)
+
+| 角色 | 负责什么 | 有问题时可以这样问 |
+| --- | --- | --- |
+| [天枢核](roles/core-architect.md) · Core Architect | 管方向、阶段和架构，处理偏离与升级 | “现在做的功能，还在我批准的第一版范围里吗？” |
+| [司策令](roles/mission-planner.md) · Mission Planner | 拆任务，先写明验收条件，再独立审查交付 | “关掉软件再打开，笔记还在吗？哪一条还没验证？” |
+| [执造者](roles/build-executor.md) · Build Executor | 承担业务代码修改，提交改动、测试和失败证据 | “把笔记丢失的复现步骤交给司策令。” |
+| [外参师](roles/external-advisor.md) · External Advisor | 在重大分歧、反复返工或关键阶段独立看原件 | “还有什么证据能推翻当前结论？” |
+
+你掌握重要方向和高风险决定。日常只有执造者改业务代码，不能自己给自己判通过。外参师不参与普通派单。可以选用具备可核实只读权限的 Claude Code、Gemini CLI，或通过 MCP 连接独立顾问。第三方工具可能把内容发送给服务提供方，接入前请核对可共享范围。详见[外参师接入指南](docs/MCP-EXTERNAL-ADVISOR-SETUP.zh-CN.md)。
+
+### 一次任务怎么结束
+
+司策令说清范围、验收证据和停止条件，执造者确认接收后独立开发，交回改动和实测结果。司策令查看证据，决定**通过、返工、阻断或升级**。当前目标完成就报告天枢核，由它检查阶段要求。单个任务通过不代表整个项目可交付。
+
+发送方交接后让出执行权，等真实消息或调度事件唤醒。定时巡检需要平台调度支持。客户端停止运行、无法回唤、额度用完或没有可独立推进的任务时，工作会暂停。
+
+## 需求变了，哪些结果要重新检查？
+
+![从手动保存改为自动保存时，需要重查关闭再打开后能否找回笔记，字体设置可以继续做](docs/images/v1/memory-zh.svg)
+
+后来你说“我不想每次都点保存，写完直接关掉也要能找回来”。原来那次测试只证明点过保存后能找回内容。新要求下，还得试一次**不点保存直接关闭**。旧测试结果会保留，和保存方式无关的工作可以继续。
+
+项目记忆会记录决定的来源、变更原因和相关任务。依据变了，团队可以找出需要复查的工作。没有登记关联的旧任务仍需补查。经验要经过独立复核和你的确认，才会在当前项目复用。
+
+| 碰到的情况 | 接下来会发生什么 |
+| --- | --- |
+| 等你批准真实数据接入 | 挂起相关任务，记入《等你回来批》。同一目标下还有已授权、无依赖且不抢写文件的工作，就先做那些 |
+| 隔了几天回到项目 | 说“读取已有记录，从上次交接继续”。核对身份、批准、进度和证据，避免重新建队 |
+| 对话记录和项目快照不一致 | 保留两边依据，核实最后一次真实交接，不猜测应该重做哪个任务 |
+| 只想改一处 | 说“只改这一项，列出会受影响的结果”。其他决定继续沿用 |
 
 <details>
-<summary>展开查看四角色详细职责与设计理念</summary>
+<summary>想看内部依据？展开查看项目记录和技术协议</summary>
 
-### 天枢核 · Core Architect
-<p align="center">
-  <img src="docs/images/roles/core-architect.png" alt="天枢核：把握全局与项目方向" width="80%">
-</p>
-负责维护总体方向、发布 Mission、管理 Phase/Gate、保护决策与 NO-GO 边界，并在初始化时绑定当前原始对话为唯一天枢核、只新建司策令与执造者。
+项目的 `.ai-governance/` 保存工作记录。启动摘要写目标，`CURRENT_MISSION.md` 写当前范围和终点，`PROJECT-MEMORY.jsonl` 记录有来源的依据，`RELAY_EVENTS.jsonl` 留存交接历史，`PENDING-HUMAN-APPROVALS.md` 列出待决定事项。请勿公开上传这些项目私有文件。
 
-### 司策令 · Mission Planner
-<p align="center">
-  <img src="docs/images/roles/mission-planner.png" alt="司策令：拆解任务与独立验收" width="80%">
-</p>
-负责 Mission 拆解、TASK Contract、派发、接收 Handoff、独立 Review 以及挂起待人批事项后切线推进其他无依赖任务。
-
-### 执造者 · Build Executor
-<p align="center">
-  <img src="docs/images/roles/build-executor.png" alt="执造者：实现代码与测试" width="80%">
-</p>
-唯一正式业务代码写入者，负责编码、测试、调试、Commit 和提交结构化 Handoff，不能自己验收自己的工作。
-
-### 外参师 · External Advisor（可选）
-<p align="center">
-  <img src="docs/images/roles/external-advisor.png" alt="外参师：局外观局，独立审查" width="80%">
-</p>
-在关键阶段、连续返工或架构争议时，以本地跨工具只读审查（无需 MCP）或可选 MCP 提供独立工程证据复核。
+[先建团队再规划](references/BOOTSTRAP-RUNBOOK.md)（`TEAM_FIRST_BOOTSTRAP`） · [PP 原文](references/PROMPT-PIONEER.md) · [项目记忆](protocols/project-memory.md) · [接力](protocols/relay-protocol.md) · [验收](protocols/review-protocol.md) · [巡检](protocols/watchdog.md) · [异常升级](protocols/escalation-protocol.md)
 
 </details>
 
----
+## 能力边界与常见问题
 
-## 核心特性
+**只有一个对话能用，怎么办？** 可以先使用 PP。团队能力不足时会报告 `CAPABILITY GAP`，普通子代理、日志或发送成功都不能代替真实对话的收发与执行。安装 Skill 本身不会给客户端增加通信工具。
 
-1. **Team-First 可见三对话接力（`TEAM_FIRST_BOOTSTRAP`）**：当前原始 Codex 对话直接绑定唯一天枢核，只新建司策令与执造者两个可见对话并完成真实 HELLO/ACK 通信核验，绝不创建第二个天枢核。
-2. **挂起不卡死（Park & Pivot）**：遇到必须由人决定的高风险事项，登记到 `.ai-governance/PENDING-HUMAN-APPROVALS.md` 后合法切去推进其他无依赖任务，同时禁止偷偷重启未获批的原任务。
-3. **单一业务代码写入者（Single Writer）**：避免多角色抢写覆盖与自我验收。
-4. **事件驱动无轮询**：遵循 `SEND → YIELD → WAKE → ACT`，不靠死循环等待消耗额度。
-5. **可恢复与状态瘦身**：保留原始事件日志与快照对账，活跃状态文件只保留当前 Mission 摘要，支持中断后从原进度无缝恢复。
+**哪些事仍要我批准？** 生产操作、真实业务数据写入、使用真实凭据、付费、不可逆操作、公开发布或改变冻结架构都需明确批准。治理规则无法替代工具本身的权限隔离。
 
----
+**通过测试意味着什么？** 本版仍在收集外部使用反馈（`EXTERNAL_VALIDATION_IN_PROGRESS`）。脚本能核对结构、引用和状态变化。真实跨对话回唤、外部连接、用户授权和业务效果必须分别核实。见[实测清单](docs/REAL-BEHAVIOR-VALIDATION.md)和[故障恢复指南](docs/FAILURE-RECOVERY.zh-CN.md)。
 
-## 版本与验证边界
+## 历史版本
 
-- [v0.1.7（当前公开测试版）](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.7)：取消强制 MCP 启动阻断，外参师支持可选本地跨工具只读审查；新增「挂起不卡死（Park & Pivot）」与《等你回来批》清单及恢复、取消和结项校验；优化角色绑定校验，修复 Windows PowerShell 5.1 中文编码，简化首次使用流程。
-- [v0.1.6](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.6)：恢复误判修复、任务状态对账与安装来源提示。
-- [v0.1.5](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.5) / [v0.1.4](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.4) / [v0.1.3](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.3) / [v0.1.2](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.2) / [v0.1.1](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.1) / [v0.1.0](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.0)（历史公开测试版；与原 `v0.1.0-beta.1` 使用同一份代码）。完整记录见 [CHANGELOG.md](CHANGELOG.md)。
+| 版本 | 主要变化 |
+| --- | --- |
+| [v1.0.0](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.0) | 内置 PP、项目记忆、变更追溯和按用户结果验收 |
+| [v0.1.7](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.7) | 外参师改为可选，待批任务可以挂起 |
+| [v0.1.6](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.6) | 修复恢复误判，核对任务快照和安装来源 |
+| [v0.1.5](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.5) | 检查交接后的轮询，核对外参师连接目标 |
+| [v0.1.4](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.4) | 写入前校验，区分实现、测试、真实接通和用户验收 |
+| [v0.1.3](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.3) | 核对线程身份、交付证据和任务结束条件 |
+| [v0.1.2](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.2) | 修复角色创建重试和历史记录恢复 |
+| [v0.1.1](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.1) | 改进首次引导、安装和证据说明 |
+| [v0.1.0](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.0) | 首个公开测试系列，建立四角色接力规则 |
+| [v0.1.0-beta.1](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.0-beta.1) | 最初的公开测试包 |
 
-> **诚实边界（`EXTERNAL_VALIDATION_IN_PROGRESS`）**：
-> 本仓库的全部自动化测试验证的是本地规则、状态机、安装清单与恢复脚本的确定性行为；不等于所有 Codex 版本上的真实跨对话唤醒、自动发现或外部 MCP 连接均已在陌生环境验证通过。提交 Issue 或日志前请务必清除密钥、Token、Cookie 和私人业务数据。
+[完整更新记录](CHANGELOG.md) · [版本发布页](https://github.com/nf2huochao/AI-Dev-Governance/releases) · [提交使用反馈](https://github.com/nf2huochao/AI-Dev-Governance/issues/new/choose)
 
----
-
-## 文档与反馈
-
-- [首次使用指南](docs/FIRST-USE-ONBOARDING.zh-CN.md) · [项目规划提示词](docs/PROJECT-PLANNING-PROMPT.zh-CN.md) · [外参师可选审查指南](docs/MCP-EXTERNAL-ADVISOR-SETUP.zh-CN.md) · [故障恢复说明](docs/FAILURE-RECOVERY.zh-CN.md)
-- [GitHub Issues](https://github.com/nf2huochao/AI-Dev-Governance/issues) · 开源协议：[Apache License 2.0](LICENSE)
+反馈时请提供版本、复现步骤和脱敏截图。请勿上传凭据、客户资料、私有源码、聊天原文或完整日志。

@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$ProjectPath,
     [Parameter(Mandatory=$true)][string]$EventPath,
-    [Parameter(Mandatory=$true)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$ExpectedLogHash
+    [Parameter(Mandatory=$true)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$ExpectedLogHash,
+    [switch]$CheckOnly
 )
 $ErrorActionPreference='Stop'
 $project=(Resolve-Path -LiteralPath $ProjectPath).Path.TrimEnd('\','/')
@@ -31,7 +32,8 @@ $serialized=$event|ConvertTo-Json -Compress -Depth 32
 $stream=$null;$appending=$false;$originalLength=0
 try{
     # Single writer including non-cooperating appenders; no polling for a lock.
-    $stream=[IO.File]::Open($log,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::Read)
+    $access=if ($CheckOnly) { [IO.FileAccess]::Read } else { [IO.FileAccess]::ReadWrite }
+    $stream=[IO.File]::Open($log,[IO.FileMode]::Open,$access,[IO.FileShare]::Read)
     $originalLength=$stream.Length
     $memory=New-Object IO.MemoryStream
     try{$stream.CopyTo($memory);$bytes=$memory.ToArray()}finally{$memory.Dispose()}
@@ -39,7 +41,8 @@ try{
     try{$actualHash=([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-','')}finally{$sha.Dispose()}
     $text=[Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF)
     $lines=@($text -split '\r?\n'|Where-Object{-not [string]::IsNullOrWhiteSpace($_)})
-    $duplicates=@($lines|ForEach-Object{$_|ConvertFrom-Json}|Where-Object{[string]$_.event_id -eq [string]$event.event_id})
+    $records=@($lines|ForEach-Object{$_|ConvertFrom-Json})
+    $duplicates=@($records|Where-Object{[string]$_.event_id -eq [string]$event.event_id})
     if($duplicates.Count){
         if($duplicates.Count -ne 1 -or (Stable $duplicates[0]) -cne (Stable $event)){throw 'EVENT_ID_CONFLICT'}
         $null=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project -EventLines $lines
@@ -49,6 +52,20 @@ try{
     if($actualHash -ne $ExpectedLogHash){throw 'RELAY_LOG_CHANGED: re-read once at the next legitimate event; do not blindly retry'}
     $prospective=@($lines)+@($serialized)
     $null=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project -EventLines $prospective
+    # Do not reinterpret a historical PASS. Check evidence currency on new actions only.
+    if ($event.event -in @('DISPATCH','PASS','MISSION_COMPLETE')) {
+        . (Join-Path $PSScriptRoot 'project-context.ps1')
+        if ($event.event -eq 'DISPATCH' -and !$event.outcome_id) {
+            $mission=Read-CurrentFields (Join-Path $project '.ai-governance/CURRENT_MISSION.md') @('User Outcome')
+            if ($mission.user_outcome) { throw 'MISSION_OUTCOME_REQUIRED: include outcome_id and required_delivery_level' }
+        }
+        $index=Read-ProjectMemory -Project $project
+        $null=Get-MemoryImpact $index ($records + @($event)) $event
+    }
+    if ($CheckOnly) {
+        Write-Output 'RELAY_PREVIEW_ONLY: no message sent, no event appended, no authority granted'
+        return
+    }
     $separator=if($originalLength -gt 0 -and $bytes[-1] -ne 10){"`n"}else{''}
     $addition=[Text.UTF8Encoding]::new($false).GetBytes($separator+$serialized+"`n")
     $stream.Position=$originalLength;$appending=$true

@@ -17,6 +17,7 @@ param(
     [string]$HumanAuthorizationPath = ''
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'project-planning.ps1')
 . (Join-Path $PSScriptRoot 'role-map-parser.ps1')
 $projectItem = Get-Item -LiteralPath $ProjectPath
 if (-not $projectItem.PSIsContainer) { throw 'WORKSPACE_NOT_DIRECTORY' }
@@ -42,6 +43,9 @@ if (Test-Path -LiteralPath $roleMapPath -PathType Leaf) {
     $ProjectId = $registered.ProjectId
     if (-not (Test-Path -LiteralPath (Join-Path $targetRoot 'RELAY_EVENTS.jsonl') -PathType Leaf)) {
         throw 'RELAY_HISTORY_RECOVERY_REQUIRED: restore the missing event log; initialization must not replace history with an empty log'
+    }
+    if ($registered.MemorySchema -and -not (Test-Path -LiteralPath (Join-Path $targetRoot 'PROJECT-MEMORY.jsonl') -PathType Leaf)) {
+        throw 'MEMORY_HISTORY_RECOVERY_REQUIRED: restore the original project memory index'
     }
     if ($registered.ProjectName) { $ProjectName = $registered.ProjectName }
     if ($registered.ProjectShortName) { $ProjectShortName = $registered.ProjectShortName }
@@ -75,8 +79,7 @@ $summaryDestination = Join-Path $targetRoot 'PROJECT-STARTUP-SUMMARY.md'
 if ($formal) {
     if (-not (Test-Path -LiteralPath $ApprovedSummaryPath -PathType Leaf)) { throw 'APPROVED_SUMMARY_NOT_FOUND' }
     $summary = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $ApprovedSummaryPath), [Text.Encoding]::UTF8)
-    if ($summary -notmatch '(?im)^\s*Approval Status\s*:\s*APPROVED\s*$' -and
-        $summary -notmatch '(?im)^\s*用户审查与批准状态\s*[:：]\s*APPROVED\s*$') {
+    if (-not (Test-StartupSummaryMarker $summary)) {
         throw 'APPROVAL_REQUIRED: preserve the summary approved in the real user conversation'
     }
     if (Test-Path -LiteralPath $summaryDestination) {
@@ -122,6 +125,7 @@ if ($formal) {
     $sources['DEVELOPMENT-RULES.md']='governance/DEVELOPMENT-RULES.template.md'
 }
 $pending = [ordered]@{}
+if (-not $registered) { $pending['PROJECT-MEMORY.jsonl'] = [byte[]]@() }
 $skipped = New-Object 'System.Collections.Generic.List[string]'
 foreach ($relative in $sources.Keys) {
     $source = Join-Path $skillRoot $sources[$relative]

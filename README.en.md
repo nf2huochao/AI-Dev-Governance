@@ -1,446 +1,147 @@
-[**English**](README.en.md) | [简体中文](README.md)
+[简体中文](README.md)　·　**English**　·　After installation, type `$AIDG`
 
-# AI Dev Governance / AI 开发治理局
+# AI Dev Governance · AI开发治理局
 
-> **In one sentence**
->
-> Give Codex a visible, interruptible three-chat development team (**Core Architect**, **Mission Planner**, **Build Executor**) that keeps relaying work while you are away from the keyboard, parks human-only approvals without stalling independent tasks, and never lets the coding AI grade its own work. External Advisor (local cross-tool read-only CLI such as Claude Code / Gemini CLI, or optional MCP) is now optional and does not block startup.
->
-> In plain language: **the External Advisor checks direction from outside the delivery chain, the Core Architect keeps the whole project on course, the Mission Planner breaks work down and reviews it, and the Build Executor focuses on coding and testing**. Each role owns one responsibility, preventing a single AI from planning, implementing, reviewing itself, and declaring success. The result is development that is less likely to drift, miss defects, or break down halfway through.
+**If you don't read code, how can you tell whether the software AI built does what you asked?**
 
-> **Quick start:** [Install](#installation) · [First use](docs/FIRST-USE-ONBOARDING.zh-CN.md) · [Recovery](docs/FAILURE-RECOVERY.zh-CN.md) (the detailed guides are currently in Chinese).
->
-> **Check prerequisites first:** The installer targets Windows and requires Git. Codex must support real cross-chat messaging and wakeups. Check these before creating the team; stop with a clear blocker when unavailable. External review is optional for startup and requires separately verified read-only access if used.
->
-> **Core Principle**
->
-> **No AI supervises itself.**
+AI Dev Governance is an open-source Skill for Codex that helps you oversee AI software development. Describe the problem in your own words. The Skill helps you agree on **what to try and what you should see when it works**.
 
-> **Current status: V0.1 Public Beta**
+You can follow and interrupt three separate AI chats. One keeps track of your goal, one writes the code, and the third checks the result against your requirements. The reviewer sends failed work back for corrections and flags anything it could not verify. **You can see what is ready to try, what is unfinished and what needs your decision without reading the code.**
 
-<p align="center">
-  <img src="docs/images/four-roles-banner.png" alt="Panoramic view of the four-role AI Dev Governance team" width="100%">
-</p>
+![Four collaborators in a mountain workshop, responsible for direction, planning, implementation and outside review](docs/images/v1/atelier.webp)
 
-## Versions and updates
+[**v1.0.0 Public Beta**](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.0) · [Download runtime ZIP](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.0/ai-dev-governance-v1.0.0.zip) · [First use in Chinese](docs/FIRST-USE-ONBOARDING.zh-CN.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/nf2huochao/AI-Dev-Governance/issues) · [Apache-2.0](LICENSE)
 
-- [v0.1.7 (current public beta)](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.7): makes external review optional at startup, validates parking, resumption, cancellation and mission completion, optimizes role binding checks, restores Windows PowerShell 5.1 Chinese encoding compatibility, and streamlines onboarding.
-- [v0.1.6: recovery fixes, task-state reconciliation and installation source checks](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.6).
-- [v0.1.5: relay polling audit and External Advisor connection checks](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.5).
-- [v0.1.4: reliable relay recording, recovery and acceptance improvements](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.4).
-- [v0.1.3: identity, relay-failure handling, evidence links and onboarding](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.3).
-- [v0.1.2: project recovery and team-startup improvements](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.2).
-- [v0.1.1: onboarding, installation, and evidence-boundary improvements](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.1).
-- [v0.1.0: initial public beta](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.0) (historical snapshot of the same code as `v0.1.0-beta.1`).
+## You make the decisions. The team checks the results.
 
-See the [changelog](CHANGELOG.md) for details. These are public beta releases; real communication, Skill discovery, and MCP still need validation in new users' environments.
+| Your question | How the Skill helps |
+| --- | --- |
+| I have an idea. How do I explain it? | Built-in Prompt Pioneer (PP) asks one important question at a time to clarify the goal, exclusions and acceptance criteria |
+| The tests passed. What should I check? | A separate reviewer checks actual steps, results and failures, then tells you what still needs a hands-on trial |
+| Why has the project drifted after a few days? | The team compares the work with your approved goal and later changes. You can pause or redirect it |
+| What if approval is needed while I am away? | The team lists pending decisions and moves to independent work that you already authorized, if available |
+| Do I need to start over in a new chat? | The team recovers prior decisions and the last handoff from project records, resolving discrepancies before resuming |
 
-## Four Roles, One Governed System
+### What does a requirement you can test look like?
 
-In Chinese thought, governance has never meant merely issuing orders.
+“Add a Save button” describes a feature. **“Write a note, click Save, close the app and reopen it. The text should still be there”** describes the result you need.
 
-A system that can operate over the long term needs **a center that holds direction, a function that plans, a function that executes, and an independent observer outside the delivery chain who can advise and challenge it**.
+Seeing the button leaves the key question open. The reviewer needs to check the text after reopening the app. If the team cannot open the app in its environment, it should mark that step as unverified and tell you how to try it yourself.
 
-Direction must have an owner, and execution must be reviewed. The planner should not replace the implementer, and the implementer should not declare its own work correct. Each position carries a distinct responsibility: the roles cooperate, while preserving the boundaries that make supervision meaningful.
+## Install and try it
 
-> **Every role has its place, every task has an owner, every authority has a boundary, and every result must be verified.**
+Testing focuses on Windows. Team mode requires Codex to support visible independent conversations, verifiable identities, messaging and wakeups. Prompt writing alone does not require these capabilities. Both the External Advisor and MCP are optional.
 
-AI Dev Governance draws on this view of ordered responsibility to establish four independent roles that relay work to one another in AI software development:
-
-- **External Advisor / 外参师**
-- **Core Architect / 天枢核**
-- **Mission Planner / 司策令**
-- **Build Executor / 执造者**
-
-These names are not replicas of historical offices, nor are they intended merely to create an antique aesthetic. They draw on Chinese-language ideas of **observing from outside, holding direction at the center, planning and coordinating work, and personally turning plans into working results**, then map those ideas onto four modern software-development responsibilities.
-
-> **Four roles form one system: coordinated but not conflated, mutually checking without obstructing one another.**
-
----
-
-## External Advisor / 外参师
-
-<p align="center">
-  <img src="docs/images/roles/external-advisor.png" alt="External Advisor: observing from outside and reviewing independently" width="92%">
-</p>
-
-### Observe from outside; advise without taking over
-
-Important judgments sometimes require an observer who is not embedded in the execution chain.
-
-The External Advisor therefore remains outside the routine development relay. It does not receive ordinary TASKs, write business code on behalf of the development roles, or approve work merely to make the project appear successful. It discusses project goals, rules, and major changes with the user; independently examines code, Git history, tests, and evidence at key stages; and supplies a second perspective when internal roles disagree, encounter anomalies, or drift from the intended direction.
-
-Its responsibilities include:
-
-- Discussing the project's overall goals and plan
-- Preparing the Project Startup Summary
-- Conducting independent engineering reviews
-- Analyzing major anomalies
-- Advising on architecture and direction
-- Independently reviewing critical Gates
-- Reading authorized, real engineering evidence through MCP
-
-> **See the system from outside it; contribute judgment without replacing execution.**
-
----
-
-## Core Architect / 天枢核
-
-<p align="center">
-  <img src="docs/images/roles/core-architect.png" alt="Core Architect: holding the overall project direction" width="92%">
-</p>
-
-### Hold the center and set direction without doing every task
-
-“Tianshu” is the pivot star of the Big Dipper. Here, the name expresses one clear idea: **a long-running project needs a stable center of direction**.
-
-The Core Architect continuously maintains the overall goal, current phase, and architectural boundaries, preventing the project from gradually drifting across dozens of TASKs, hundreds of messages, and many rounds of revision.
-
-Its responsibilities include:
-
-- Maintaining the project's overall direction
-- Issuing Missions
-- Managing Phases and Gates
-- Maintaining architectural boundaries
-- Recording major decisions and forbidden routes
-- Handling drift, blockers, and escalations
-- Establishing and verifying the development team during Bootstrap
-
-The Core Architect governs development, but does not perform routine business-code implementation.
-
-> **The center sets direction; it does not replace every craftsperson.**
-
----
-
-## Mission Planner / 司策令
-
-<p align="center">
-  <img src="docs/images/roles/mission-planner.png" alt="Mission Planner: decomposing work and reviewing it independently" width="92%">
-</p>
-
-### Establish the plan and sequence before execution
-
-Complex projects rarely fail simply because nobody can write code. More often, they fail because tasks are too large, boundaries are unclear, sequencing is confused, and acceptance criteria are vague.
-
-The Mission Planner turns the Core Architect's Mission into TASKs that can genuinely be executed and reviewed. Its responsibilities include:
-
-- Decomposing Missions
-- Writing TASK Contracts
-- Managing task order and dependencies
-- Dispatching work to the Build Executor
-- Receiving Handoffs
-- Performing independent Reviews
-- Deciding PASS / REWORK / BLOCKED
-- Dispatching the next TASK after a PASS
-
-It is neither the highest-level direction setter nor the code implementer. It turns strategy into order and goals into executable steps.
-
-> **Set the plan first, then make the instruction clear; every action has its proper sequence.**
-
----
-
-## Build Executor / 执造者
-
-<p align="center">
-  <img src="docs/images/roles/build-executor.png" alt="Build Executor: implementing code and tests" width="92%">
-</p>
-
-### Enter the work and turn plans into working systems
-
-Plans that never become real code, real tests, and real running software remain paper arrangements.
-
-The Build Executor is responsible for:
-
-- Reading the code and necessary context
-- Modifying business files
-- Implementing features
-- Running tests and debugging failures
-- Fixing defects
-- Creating Git commits
-- Producing structured Handoffs
-
-In V0.1, the Build Executor is the **only role authorized to write formal business code**. The role that changes the code must provide execution evidence; the role that reviews the result should not also be the role being reviewed. The Build Executor may report what it completed, but it cannot grant itself the final PASS.
-
-> **Plans may be discussed by many, but implementation must have an accountable owner; achievement and responsibility must both be traceable.**
-
----
-
-# How the Four Roles Form a Development Governance System
-
-The four roles are not four parallel chatbots. Together, they form a bounded development order:
+### 1. Paste this into Codex to install
 
 ```text
-                    User / Human Governor
-                            │
-                  Final goals and major authority
-                            │
-              ┌─────────────┴─────────────┐
-              │                           │
-       External Advisor              Core Architect
-       Observe · Review · Advise      Direction · Phase · Mission · Gate
-                                          │
-                                          ▼
-                                    Mission Planner
-                                  Decompose · Dispatch · Review
-                                          │
-                                          ▼
-                                    Build Executor
-                                 Code · Test · Fix · Handoff
-                                          │
-                                          └──────► Back to Mission Planner for review
+Install AI Dev Governance (AIDG) from tag v1.0.0 at https://github.com/nf2huochao/AI-Dev-Governance using scripts/install-local-skill.ps1. Check for both AIDG and the old name ai-dev-governance. If found, stop and explain its location and backup options. Do not overwrite it or migrate any projects. Tell me how to invoke it in a new chat.
 ```
 
-The routine development chain is:
+In a new Codex chat, type **`$AIDG`** in uppercase and select **AI开发治理局**. If it does not appear, restart Codex and check for duplicate installations. For an existing project, compare policies at a task boundary. Installing the Skill does not upgrade a running team.
 
-```text
-Core Architect
-  ↓ Mission
-Mission Planner
-  ↓ TASK
-Build Executor
-  ↓ ACK / WORKING / HANDOFF
-Mission Planner
-  ↓ Review
-PASS → Next TASK
-REWORK → Targeted correction
-BLOCKED → Escalation
-```
-
-The External Advisor remains independent and does not enter the ordinary TASK pipeline. The user always retains authority over goals, major changes, high-risk operations, and publication.
-
-## Governance Is Not About Making AI Slower
-
-Good governance does not require every action to wait for approval. Instead:
-
-> **Let routine authorized work proceed automatically, and return only genuinely important decisions to the human.**
-
-V0.1 uses an event-driven relay:
-
-```text
-SEND → YIELD → WAKE → ACT
-```
-
-After sending work, a role yields control. A real message or scheduling event wakes the next role, instead of one role continuously polling another conversation. Routine, safe, authorized development continues; the user is consulted again only when direction changes, a major blocker appears, a high-risk operation is required, or an authorization boundary is reached.
-
----
-
-# Why AI Dev Governance
-
-Many AI-development failures are not caused by an AI being unable to write code. They happen because:
-
-- A single AI tends to confirm itself and gradually drift
-- Work moves away from the original objective over time
-- Long-running development lacks stable handoffs and creates repeated rework
-- Users cannot clearly see the current phase, decision basis, or genuine blockers
-- Ordinary users struggle to sustain long-term development within limited budgets
-
-AI Dev Governance does not simply add more agents. It adds a **governance structure**: roles have explicit responsibilities, dispatch, execution, reporting, and review form a real chain, supervision remains separate from implementation, and the user retains final authority.
-
----
-
-# Features
-
-## 1. Team-First Bootstrap
-
-Establish the team and verify communication before planning the project and beginning formal development:
-
-- The original Codex conversation is directly bound as the only **Core Architect**
-- Only two new Codex conversations are created: **Mission Planner** and **Build Executor**
-- Two minimal, real HELLO / ACK communication checks happen first
-- A second Core Architect is never created
-
-## 2. Event-Driven Relay
-
-The relay follows `SEND → YIELD → WAKE → ACT`:
-
-- No continuous polling
-- A sent message is not treated as completed work
-- An ACK is not treated as a Handoff
-- The workflow advances only when a real event has occurred
-
-## 3. Single Writer
-
-Only the Build Executor modifies formal business code, reducing competing edits, overwritten work, unclear responsibility, and self-review.
-
-## 4. Mission / TASK / Handoff / Review
-
-The complete relay includes:
-
-```text
-Mission → TASK Contract → ACK → WORKING → HANDOFF
-        → Review → PASS / REWORK / BLOCKED / ESCALATE
-```
-
-## 5. Phase / Gate
-
-Phases and Gates govern long-running project progress, architectural decisions, acceptance boundaries, high-risk escalation, blockers, and recovery.
-
-## 6. Independent External Advisor Review
-
-Through an authorized MCP connection, the External Advisor can read real engineering evidence for critical-stage reviews, anomaly analysis, direction checks, and independent examination of major issues. MCP is not used as a communication bus between development roles.
-
----
-
-# Installation
-
-> Current public beta: `v0.1.7`. Reinstallation does not migrate an existing project's rules. Ask Codex to compare policy versions and customizations read-only at a task boundary, then back up and migrate only with approval. Preserve role bindings and history.
-
-## Ask Codex to install it for you (recommended)
-
-Copy the complete sentence below into Codex:
-
-```text
-Install AI Dev Governance Skill version v0.1.7 from https://github.com/nf2huochao/AI-Dev-Governance. Check for an existing Skill with the same name first; explain a safe backup or update path and do not overwrite it without my confirmation. Then check discovery in a new Codex task. For existing projects, compare policy versions read-only; do not recreate the team or rewrite history.
-```
-
-## Manual installation with PowerShell
-
-Run the following in Windows PowerShell:
+<details>
+<summary>Manual installation with Windows PowerShell and Git</summary>
 
 ```powershell
 $src = Join-Path $env:TEMP ("ai-dev-governance-" + [guid]::NewGuid())
-git clone --depth 1 --branch v0.1.7 https://github.com/nf2huochao/AI-Dev-Governance.git $src
-if ($LASTEXITCODE -ne 0) { throw 'GitHub download failed; installation was not run' }
+git clone --depth 1 --branch v1.0.0 https://github.com/nf2huochao/AI-Dev-Governance.git $src
+if ($LASTEXITCODE -ne 0) { throw "GitHub download failed" }
 powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $src "scripts\install-local-skill.ps1")
 ```
 
-The installer uses the current Windows user's Codex Skill directory. If a target with the same name already exists, it stops instead of silently overwriting the old version.
+The installer copies only the runtime manifest into `.agents/skills/AIDG` under your home directory. It stops if another installation with the same name exists. Without Git, download the runtime ZIP above, extract it and ask Codex to run `scripts/install-local-skill.ps1` from the folder containing `SKILL.md`.
 
-After installation, restart Codex. In a new Codex project or conversation, send:
+</details>
+
+### 2. Choose how to start
+
+**Still exploring? Get a standalone prompt.** Send this in a new chat.
 
 ```text
-Use ai-dev-governance to help me start a project with default role names. Within my approved project and task scope, proceed with code changes, tests, builds and local Git commits. Park decisions involving production, writes to real business data, real credentials, payment, irreversible actions, public release or frozen architecture changes; continue independent tasks while waiting.
+$AIDG I want a simple app for jotting down notes. Help me write a prompt I can take into a fresh chat. Do not start development.
 ```
 
-If the workspace-confirmation guide does not appear, consult the [Chinese First-Use Guide](docs/FIRST-USE-ONBOARDING.zh-CN.md) and report the problem through [GitHub Issues](https://github.com/nf2huochao/AI-Dev-Governance/issues). See the [change notes](CHANGELOG.md) for this update.
+PP reads the material you already have and asks one important question at a time. You can say “skip,” “you decide,” “change only how saving works” or “generate now.” Once the brief is clear, PP checks its understanding and gives you a self-contained prompt. “Generate now” skips confirmation. Delivery ends there, without creating a team or running the task.
 
----
+**Ready to build? Start a team.** Open your own project folder in Codex and send this request.
 
-# How It Works
+```text
+$AIDG Set up a team with the default role names. Build a local notes app. After I type, click Save, close the app and reopen it, the text should still be there. Use test notes only. Do not upload anything. Verify communication first, then show me the Project Startup Summary.
+```
 
-1. The user creates a new project and conversation in Codex, then confirms an isolated workspace.
-2. The original Codex conversation immediately becomes the only `CORE_ARCHITECT`.
-3. The Skill creates only two new Codex conversations: `MISSION_PLANNER` and `BUILD_EXECUTOR`.
-4. The team completes two real `BOOTSTRAP_HELLO → BOOTSTRAP_ACK` checks.
-5. After real communication is verified, the original Core Architect helps define the project's goals, scope, plan and acceptance criteria. External planning is optional.
-6. The Core Architect prepares the Project Startup Summary, or receives a summary prepared with an external advisor.
-7. The user reviews and approves the summary in the original Core Architect conversation; copy it once if prepared externally.
-8. The Core Architect creates the project records, index, development rules, Phase baseline, decisions, and NO-GO routes.
-9. The Core Architect verifies actual communication and user authorization before starting the first Mission. External Advisor review via verified read-only CLI access or MCP is optional and can be configured when needed.
-10. Formal `Mission → TASK → HANDOFF → Review` development begins.
+### 3. Confirm the boundaries and decide when to start
 
-For detailed instructions, see the [Chinese First-Use Guide](docs/FIRST-USE-ONBOARDING.zh-CN.md).
+The original chat remains the sole Core Architect. Once you agree on the workspace, names and scope of authority, only two new chats are needed. The team verifies actual delivery, replies and wakeups on both links before drafting the Project Startup Summary. It reuses known answers. You may also plan in another chat and bring the approved summary back once.
 
----
+After checking the goal, exclusions and acceptance criteria, you can say “I approve this summary. Start work within the agreed scope.” Generating a prompt, approving the brief and authorizing work are separate decisions. You can express them in one message without approving each role again.
 
-# Privacy & Boundaries
+## How the four roles work together
 
-- The user always remains the final authority
-- The External Advisor does not join the routine business-code execution chain
-- One AI should not both execute work and review itself
-- Platform capability gaps must be recorded honestly
-- Polling must not be disguised as event-driven operation
-- Template or script tests must not be presented as proof of real multi-conversation communication
-- Display names must not replace real role identities
-- A successful send must not be presented as proof of receipt, execution, or return delivery
+![The architect sets the goal, the planner assigns and reviews work, the executor returns results and an optional advisor checks evidence](docs/images/v1/relay-en.svg)
 
-Before submitting an Issue, log, or screenshot, remove API keys, access tokens, cookies, sessions, customer data, private code, business data, keys, credentials, and unredacted logs.
+| Role | Responsibility | A useful question |
+| --- | --- | --- |
+| [Core Architect](roles/core-architect.md) · 天枢核 | Oversees direction, phases, architecture and escalations | “Is this feature still within the first version I approved?” |
+| [Mission Planner](roles/mission-planner.md) · 司策令 | Defines tasks and acceptance criteria, then independently reviews delivery | “Was the note still there after reopening the app? What remains unverified?” |
+| [Build Executor](roles/build-executor.md) · 执造者 | Changes application code and supplies tests, commits and failure evidence | “Can you give the planner the steps to reproduce a lost note?” |
+| [External Advisor](roles/external-advisor.md) · 外参师 | Examines original evidence during disputes, repeated rework or important decisions | “What evidence could overturn this conclusion?” |
 
----
+You retain authority over direction and high-risk actions. The executor is the only regular writer of application code and cannot approve its own work. The advisor stays out of routine dispatch. You may use Claude Code or Gemini CLI with verified read-only permissions, or connect an advisor through MCP. Third-party tools may send content to their providers. Check your sharing boundaries first. See the [advisor guide in Chinese](docs/MCP-EXTERNAL-ADVISOR-SETUP.zh-CN.md).
 
-# Platform Support
+### How a task ends
 
-## Current focus
+The planner defines scope, required evidence and a stopping condition. The executor acknowledges receipt, works independently and hands over changes and observed results. The planner checks the evidence and chooses **pass, rework, block or escalate**. When the goal is met, the architect reviews the phase requirements. Passing one task does not establish product readiness.
 
-- ChatGPT Plus
-- Codex
-- Local Windows development environments
-- Git
-- Optional verified read-only external review, including MCP
+After a handoff the sender yields until an actual message or scheduling event wakes it. Scheduled checks require platform support. Work can pause if the client stops running, wakeups fail, the budget runs out or no independent task remains.
 
-## Not prioritized in V0.1
+## Which results need another look after a change?
 
-- Dedicated Claude Code compatibility
-- Multiple concurrent Executors
-- Governance MCP
-- Dashboard
-- Database-backed governance center
-- Automatic production release
-- Large-scale agent swarms
+![Switching to autosave calls for testing whether text survives a restart. Font settings can proceed separately](docs/images/v1/memory-en.svg)
 
----
+Later you ask to close the app without clicking Save and still get your text back. The original test covered a manual save. Now the team must also try **closing the app without pressing Save**. The earlier result stays on record, and unrelated work can continue.
 
-# Public Beta Status
+Project memory records the source of each decision, the reasons for changes and the tasks that depend on it. When a source changes, the team can identify linked work for review. Older tasks without recorded links need manual inspection. Lessons can be reused in the current project only after independent review and your confirmation.
 
-Verified by local deterministic regression tests:
+| Situation | What the team does |
+| --- | --- |
+| Access to real data awaits approval | Park the affected task in the pending approvals list. Continue authorized, independent tasks in the same mission that do not conflict over files |
+| You return after several days | Say “Read the existing records and resume from the last handoff.” Check identities, approvals, progress and evidence before resuming |
+| Chat history and the project snapshot disagree | Keep both records and verify the last real handoff before repeating anything |
+| Only one requirement changes | Say “Change only this item and show me what it affects.” Preserve the other decisions |
 
-- Isolated Windows package copy, duplicate-install protection, and package integrity
-- Team-First Bootstrap
-- Direct binding of the original conversation as the only Core Architect
-- Creation of exactly one Mission Planner and one Build Executor
-- Structural checks for HELLO / ACK identity, order, and evidence references
-- No-polling and Event-Driven Relay rules
-- Single Writer, Project Startup Summary, and governance initialization mechanisms
+<details>
+<summary>Project records and technical protocols</summary>
 
-Still being validated with real users:
+The project’s `.ai-governance/` folder holds the startup brief, current goal and stopping conditions in `CURRENT_MISSION.md`, sources in `PROJECT-MEMORY.jsonl`, handoffs in `RELAY_EVENTS.jsonl` and pending decisions in `PENDING-HUMAN-APPROVALS.md`. Keep these project files private.
 
-- Compatibility across different ChatGPT Plus and Codex environments
-- Actual Codex discovery, real HELLO / ACK delivery, execution, and wake-up across three independent conversations
-- The first-time External Advisor setup experience
-- Real MCP connection experience
-- The complete `Mission → TASK → HANDOFF → Review` cycle
-- Long-running project recovery
-- Sustained development stability across different project types
+[Team-first startup](references/BOOTSTRAP-RUNBOOK.md) (`TEAM_FIRST_BOOTSTRAP`) · [Prompt Pioneer](references/PROMPT-PIONEER.md) · [Project memory](protocols/project-memory.md) · [Relay](protocols/relay-protocol.md) · [Review](protocols/review-protocol.md) · [Watchdog](protocols/watchdog.md) · [Escalation](protocols/escalation-protocol.md)
 
-Public Beta does not mean Stable, and it does not authorize unattended production operations.
+</details>
 
----
+## Limitations and common questions
 
-# Roadmap
+**What if I only have one chat?** You can still use PP. Missing team capabilities produce a `CAPABILITY GAP`. A subagent, a log entry or a successful send cannot prove that a peer conversation received and acted on a message. Installation cannot add missing platform tools.
 
-V0.1 is not focused on adding more agents. Its priority is making the foundational governance chain reliable:
+**Which actions need approval?** Production changes, writes to real business data, use of real credentials, payments, irreversible actions, public releases and changes to frozen architecture require explicit approval. Written rules cannot enforce technical isolation on their own.
 
-- First-time installation and onboarding for new users
-- Compatibility across project types
-- MCP review experience
-- Error recovery and interruption recovery
-- Lower token consumption
-- Clearer user-visible status
-- Better public-beta feedback mechanisms
-- More accessible Chinese and English documentation
+**What do the tests prove?** External validation continues (`EXTERNAL_VALIDATION_IN_PROGRESS`). Scripts check structures, references and state transitions. Actual cross-chat wakeups, connected services, human authorization and business outcomes require their own evidence. See the [validation checklist](docs/REAL-BEHAVIOR-VALIDATION.md) and [recovery guide in Chinese](docs/FAILURE-RECOVERY.zh-CN.md).
 
----
+## Version history
 
-# Documentation & Feedback
+| Version | Main changes |
+| --- | --- |
+| [v1.0.0](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.0) | Built-in PP, project memory, change tracking and outcome review |
+| [v0.1.7](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.7) | Optional advisor and the ability to park pending approvals |
+| [v0.1.6](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.6) | Recovery fixes, snapshot reconciliation and installation checks |
+| [v0.1.5](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.5) | Polling audits and checks on the advisor’s target project |
+| [v0.1.4](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.4) | Validation before recording events and distinct levels of delivery evidence |
+| [v0.1.3](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.3) | Thread identity, linked evidence and stopping rules |
+| [v0.1.2](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.2) | Safer role creation retries and history recovery |
+| [v0.1.1](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.1) | Better first-use guidance, installation and evidence boundaries |
+| [v0.1.0](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.0) | First public beta series with four-role collaboration |
+| [v0.1.0-beta.1](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.0-beta.1) | Initial public beta package |
 
-- [Chinese First-Use Guide](docs/FIRST-USE-ONBOARDING.zh-CN.md)
-- [Project Planning Prompt](docs/PROJECT-PLANNING-PROMPT.zh-CN.md)
-- [External Advisor MCP Guide](docs/MCP-EXTERNAL-ADVISOR-SETUP.zh-CN.md)
-- [Failure Recovery Guide](docs/FAILURE-RECOVERY.zh-CN.md)
-- [GitHub Issues](https://github.com/nf2huochao/AI-Dev-Governance/issues)
+[Full changelog](CHANGELOG.md) · [All releases](https://github.com/nf2huochao/AI-Dev-Governance/releases) · [Report an issue](https://github.com/nf2huochao/AI-Dev-Governance/issues/new/choose)
 
-This project is licensed under the [Apache License 2.0](LICENSE).
-
----
-
-# Invitation to Test and Contribute
-
-AI Dev Governance does not claim to be a perfect system. It is an open-source AI development governance framework being continuously tested and corrected in real user environments.
-
-If you are a ChatGPT Plus or Codex user, a non-professional programmer, an independent developer, or someone who wants to use AI for long-running real software development, you are welcome to join the Public Beta. Tell us what feels too complex, what is not automated enough, which rules do not work, and which platform boundaries need to be explained more clearly.
-
-Your feedback will help build an AI development governance system that is **more accessible to ordinary users, more transparent, more supervisable, and more sustainable**.
-
-## Closing
-
-> May AI become not only more capable,
->
-> but also more orderly.
->
-> May development become not only faster,
->
-> but also more trustworthy.
-
-**AI Dev Governance / AI 开发治理局**
-
-You are welcome to test it, improve it, and build with us.
+Include the version, reproduction steps and redacted screenshots. Keep credentials, customer information, private code, raw conversations and full logs out of public issues.
