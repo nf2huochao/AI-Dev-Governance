@@ -38,6 +38,8 @@ function Assert-MemoryEntry($Row,$ProjectId,$ById,$Latest) {
     if ($ById.ContainsKey($Row.id)) { throw "MEMORY_DUPLICATE_ID: $($Row.id)" }
     if ($Row.kind -notin @('REQUIREMENT','DECISION','FACT','EXPERIENCE')) { throw 'MEMORY_KIND_INVALID' }
     if ($Row.summary -isnot [string] -or !$Row.summary.Trim() -or $Row.summary -match '[\r\n]' -or $Row.summary.Length -gt 240) { throw 'MEMORY_SUMMARY_REQUIRED' }
+    if ($null -ne $Row.retry_when -and ($Row.kind -ne 'EXPERIENCE' -or $Row.retry_when -isnot [string] -or
+        !$Row.retry_when.Trim() -or $Row.retry_when -match '[\r\n]' -or $Row.retry_when.Length -gt 240)) { throw 'MEMORY_RETRY_CONDITION_INVALID' }
     if ($Row.mission_id -and ($Row.mission_id -isnot [string] -or !$Row.mission_id.Trim())) { throw 'MEMORY_MISSION_INVALID' }
     if ($Row.valid_until) { $null = [datetime]::ParseExact($Row.valid_until,'yyyy-MM-dd',[cultureinfo]::InvariantCulture) }
     if (!$Row.source_ref) { throw 'MEMORY_SOURCE_REQUIRED' }
@@ -82,7 +84,7 @@ function Read-ProjectMemory([string]$Project, $File=(Get-MemoryFile $Project), [
     }
     if ($Append) {
         $allowed = @('id','project_id','key','kind','state','summary','mission_id','supersedes','reason','depends_on',
-            'source_ref','review_ref','approval_ref','valid_until')
+            'source_ref','review_ref','approval_ref','valid_until','retry_when')
         foreach ($name in $Append.PSObject.Properties.Name) {
             if ($name -notin $allowed) { throw "MEMORY_UNEXPECTED_FIELD: $name" }
         }
@@ -102,7 +104,10 @@ function Read-ProjectMemory([string]$Project, $File=(Get-MemoryFile $Project), [
                 if ($new) { throw }
                 $issues[$r.id]="EVIDENCE_UNAVAILABLE:$field"; break
             }
-            if ($hashes.Values -contains $hash) { throw "MEMORY_DISTINCT_EVIDENCE_REQUIRED: $field" }
+            if ($hashes.Values -contains $hash) {
+                if ($new) { throw "MEMORY_DISTINCT_EVIDENCE_REQUIRED: $field" }
+                $issues[$r.id]="EVIDENCE_DUPLICATED:$field"; break
+            }
             $hashes[$field]=$hash
             if (!$new -and $hash -ne $r.hashes.$field) { $issues[$r.id]="EVIDENCE_CHANGED:$field"; break }
         }
@@ -134,10 +139,29 @@ function Get-MemoryAncestors($Memory,$Ids) {
     return $linked
 }
 
+# A task may depend on multiple independent inputs through a single derived fact.
+# Follow every failed branch. Once a claim itself is replaced, use its successor.
+function Get-InvalidInputs($Memory,$Ids,$Mission) {
+    $seen=@{}
+    $todo=New-Object System.Collections.Stack
+    foreach ($id in $Ids) { $todo.Push($id) }
+    while ($todo.Count) {
+        $id=$todo.Pop()
+        if ($seen.ContainsKey($id)) { continue }
+        $seen[$id]=$true
+        $row=$Memory.ById[$id]
+        if (!$row) { throw "MEMORY_HISTORY_RECOVERY_REQUIRED: missing referenced record $id" }
+        if ($row.mission_id -and $row.mission_id -ne $Mission) { $id; continue }
+        $issue=$Memory.Issues[$id]
+        if (!$issue) { continue }
+        if ($issue -like 'DEPENDENCY:*') {
+            foreach ($dep in $row.depends_on) { $todo.Push($dep) }
+        } else { $id }
+    }
+}
+
 function Get-MemoryImpact($Memory, $Events, $Proposed) {
-    # Replay links, not historical authority. A subsequent, reviewed task can cover a
-    # completed one. An unreviewed dispatch never clears a pending recheck.
-    $tasks=@{}; $affected=@{}; $pending=@{}
+    $tasks=@{}; $affected=@{}; $pending=@{}; $causes=@{}; $coverage=@()
     foreach ($e in $Events) {
         $id=[string]$e.task_id
         switch ($e.event) {
@@ -149,14 +173,34 @@ function Get-MemoryImpact($Memory, $Events, $Proposed) {
                     $item=$Memory.ById[[string]$ref]
                     if (!$item -or $Memory.Issues.ContainsKey($ref) -or ($item.mission_id -and $item.mission_id -ne $e.mission_id)) { $ref }
                 })
-                if ($bad.Count) { $affected[$id]=$bad }
+                if ($bad.Count) {
+                    if ($Proposed -and $Proposed.event -eq 'DISPATCH' -and $e.event_id -eq $Proposed.event_id) {
+                        throw "MEMORY_BASIS_INACTIVE: $id depends on $($bad -join ',')"
+                    }
+                    $affected[$id]=$bad
+                    $causes[$id]=@(Get-InvalidInputs $Memory $bad $e.mission_id)
+                }
             }
             'PASS' {
                 $covered=$tasks[$id].rechecks_task_id
-                if ($covered) { $affected.Remove($covered); $pending.Remove($covered) }
+                if ($covered -and $pending.ContainsKey($covered)) {
+                    # A legacy correction has no recorded coverage. Keep it visible for review.
+                    $done=@($tasks[$id].covered_memory_ids)
+                    $left=@($causes[$covered] | Where-Object { $done -notcontains $_ })
+                    if (!$left.Count) {
+                        $affected.Remove($covered)
+                        $pending.Remove($covered)
+                        $causes.Remove($covered)
+                    } else {
+                        $causes[$covered]=$left
+                        if ($Proposed -and $Proposed.event -eq 'PASS' -and $Proposed.event_id -eq $e.event_id) {
+                            throw "MEMORY_RECHECK_INCOMPLETE: $($left -join ',')"
+                        }
+                    }
+                }
                 if ($affected.ContainsKey($id)) { $pending[$id]=$e.mission_id }
             }
-            'PARKED_TASK_CANCELLED' { $affected.Remove($id) }
+            'PARKED_TASK_CANCELLED' { $affected.Remove($id); $causes.Remove($id) }
         }
     }
     if ($Proposed) {
@@ -169,22 +213,16 @@ function Get-MemoryImpact($Memory, $Events, $Proposed) {
             if (!$Proposed.memory_refs -or !$pending.ContainsKey($old) -or $pending[$old] -ne $Proposed.mission_id) {
                 throw 'MEMORY_RECHECK_TARGET_INVALID'
             }
-            # A recheck must trace each affected input to a current version of
-            # the same claim or its invalidated basis. A random good fact is insufficient.
             $updated = Get-MemoryAncestors $Memory $Proposed.memory_refs
             $keys = @{}
             foreach ($ref in $updated.Keys) { $keys[$Memory.ById[$ref].key]=$true }
-            foreach ($bad in $affected[$old]) {
-                $chain=Get-MemoryAncestors $Memory @($bad)
-                $related=@($chain.Keys | Where-Object {
-                    $Memory.Issues.ContainsKey($_) -and $keys.ContainsKey($Memory.ById[$_].key)
-                })
-                if (!$related.Count) { throw "MEMORY_RECHECK_UNRELATED: $old / $bad" }
-            }
+            $coverage=@($causes[$old] | Where-Object { $keys.ContainsKey($Memory.ById[$_].key) })
+            if (!$coverage.Count) { throw "MEMORY_RECHECK_UNRELATED: $old" }
+            if ($coverage.Count -ne $causes[$old].Count) { throw "MEMORY_RECHECK_INCOMPLETE: $old" }
         }
         if ($Proposed.event -eq 'MISSION_COMPLETE' -and $pending.Values -contains $Proposed.mission_id) {
             throw 'MEMORY_RECHECK_REQUIRED: complete a separate reviewed correction for the affected task'
         }
     }
-    [pscustomobject]@{Tasks=$tasks; Affected=$affected; Pending=$pending}
+    [pscustomobject]@{Tasks=$tasks; Affected=$affected; Pending=$pending; Causes=$causes; Coverage=$coverage}
 }

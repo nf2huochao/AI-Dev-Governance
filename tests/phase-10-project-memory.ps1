@@ -18,8 +18,8 @@ function Reject([scriptblock]$action,$expected) {
     throw "Expected rejection: $expected"
 }
 function Passed($name) { $script:passed++; Write-Output "PASS $name" }
-function Status($role='CORE_ARCHITECT',$limit=8) {
-    & "$scripts/get-onboarding-status.ps1" -ProjectPath $project -AsJson -Role $role -ContextLimit $limit -DiscoveryRoots $run | ConvertFrom-Json
+function Status($role='CORE_ARCHITECT',$limit=8,$trace='') {
+    & "$scripts/get-onboarding-status.ps1" -ProjectPath $project -AsJson -Role $role -ContextLimit $limit -MemoryId $trace -DiscoveryRoots $run | ConvertFrom-Json
 }
 function Record([hashtable]$fields) {
     if (!$fields.project_id) { $fields.project_id='local-example' }
@@ -72,12 +72,15 @@ try {
     Record @{id='F1';key='price';kind='FACT';state='VERIFIED';summary='based on old terms';source_ref='price.md';review_ref='review.md';depends_on=@('D1')}
     Record @{id='F2';key='margin';kind='FACT';state='VERIFIED';summary='computed margin';source_ref='currency.md';review_ref='review.md';depends_on=@('F1');mission_id='M1'}
     Record @{id='F3';key='other';kind='FACT';state='VERIFIED';summary='independent fact';source_ref='other.md';review_ref='review.md'}
-    Contract 'T1' 'F2'
+    # F2 has two independent branches. The second branch may change much later.
+    Record @{id='X1';key='fees';kind='FACT';state='VERIFIED';summary='fees';source_ref='lesson.md';review_ref='review.md'}
+    Record @{id='BOTH';key='combined';kind='FACT';state='VERIFIED';summary='two inputs';source_ref='currency.md';review_ref='review.md';depends_on=@('F1','X1')}
+    Contract 'T1' 'F2,BOTH'
     $hash = (Get-FileHash $log).Hash
     Reject { Relay 'T1' 'DISPATCH' -Preview } 'MEMORY_CONTRACT_MISMATCH'
-    Relay 'T1' 'DISPATCH' @('F2') -Preview
+    Relay 'T1' 'DISPATCH' @('F2','BOTH') -Preview
     Assert ((Get-FileHash $log).Hash -eq $hash) 'Preflight wrote a dispatch'
-    Relay 'T1' 'DISPATCH' @('F2')
+    Relay 'T1' 'DISPATCH' @('F2','BOTH')
     Finish 'T1'
     $before = [IO.File]::ReadAllText($index)
     $eventsBefore = (Get-FileHash $log).Hash
@@ -104,10 +107,28 @@ try {
     Contract 'T3' 'F3'
     Reject { Relay 'T3' 'DISPATCH' @('F3') 'T1' } 'MEMORY_RECHECK_UNRELATED'
     Contract 'T3' 'D2'
+    Save "$project/lesson.md" 'new fees'
+    Reject { Relay 'T3' 'DISPATCH' @('D2') 'T1' -Preview } 'MEMORY_RECHECK_INCOMPLETE'
+    Save "$project/lesson.md" 'Fixture lesson'
     Relay 'T3' 'DISPATCH' @('D2') 'T1'
     Finish 'T3'
     Assert ((Status).memory.affected_tasks.Count -eq 0) 'Reviewed replacement did not close impact'
     Passed 'A changed decision reopens only its dependent conclusions for review, never old relay events'
+    Save "$project/lesson.md" 'later fees'
+    $state=Status
+    Assert ($state.memory.affected_inputs.T1 -contains 'X1' -and $state.memory.affected_inputs.T1 -notcontains 'D1') 'A prior correction masked a new failure'
+    Reject { Relay 'T3' 'MISSION_COMPLETE' -Preview } 'MEMORY_RECHECK_REQUIRED'
+    Save "$project/lesson.md" 'Fixture lesson'
+    $trace=(Status 'CORE_ARCHITECT' 1 'D1').memory.trace
+    Assert ($trace.status -eq 'SUPERSEDED:D2' -and $trace.linked_tasks -contains 'T1' -and !$trace.record.summary) 'Lost claim history or exposed old text'
+    Assert ((Status 'BUILD_EXECUTOR' 1 'D1').memory.trace.status -eq 'NOT_IN_SCOPE_OR_UNKNOWN') 'Executor traced unrelated evidence'
+    $savedIndex=[IO.File]::ReadAllText($index)
+    Save $index ''
+    Assert ((Status).diagnostic -match 'MEMORY_HISTORY_RECOVERY_REQUIRED') 'Empty history with live references passed'
+    Save $index $savedIndex
+    Save "$g/RELAY_STATE.md" "- Current Task: T3`n## History`n- Current Task: T1"
+    Assert ((Status).stage -eq 'RESUME_RELAY') 'Historical snapshot disguised as active'
+    Passed 'Multiple inputs, later changes, scope-limited trace and lost records'
     $bad = $v2.Clone(); $bad.id='D3'
     Reject { Record $bad } 'MEMORY_SUPERSESSION'
     $bad.supersedes='D2'; $bad.reason=''
@@ -133,8 +154,14 @@ try {
     $lesson.id='L2'; $lesson.state='CONFIRMED'; $lesson.supersedes='L1'; $lesson.reason='reviewed'; $lesson.review_ref='review.md'
     Reject { Record $lesson } 'MEMORY_APPROVAL'
     $lesson.approval_ref='approval.md'
+    $lesson.retry_when='new fixture available'
     Record $lesson
     Assert ((Status).memory.current.id -contains 'L2') 'Confirmed project lesson missing'
+    Assert ((Status).memory.current.retry_when -contains 'new fixture available') 'Retry condition lost'
+    Record @{id='L3';key='rule';kind='EXPERIENCE';state='RETIRED';supersedes='L2';reason='stop using';source_ref='updated.md';summary='withdrawn'}
+    Assert ((Status).memory.current.id -notcontains 'L2') 'Withdrawn experience still recommended'
+    Contract 'T4' 'L2'
+    Reject { Relay 'T4' 'DISPATCH' @('L2') -Preview } 'MEMORY_BASIS'
     Record @{id='OLD';key='old';kind='FACT';state='VERIFIED';summary='expired';source_ref='price.md';review_ref='review.md';valid_until='2000-01-01'}
     Record @{id='NEXT';key='next';kind='FACT';state='VERIFIED';summary='another mission';source_ref='price.md';review_ref='review.md';mission_id='M2'}
     $brief = (Status 'MISSION_PLANNER' 1).memory
@@ -143,6 +170,7 @@ try {
     Contract 'T4' 'NEXT'
     Reject { Relay 'T4' 'DISPATCH' @('NEXT') } 'MEMORY_BASIS'
     Passed 'Review and approval protect experience, bounded projections omit guesses and unrelated missions'
+    Save "$g/RELAY_STATE.md" "- Current Task: T4"
     Contract 'T4' 'F3'
     Relay 'T4' 'DISPATCH' @('F3')
     foreach ($s in 'ACK','WORKING','HANDOFF','REVIEW') { Relay 'T4' $s }
@@ -154,6 +182,11 @@ try {
     Save "$project/other.md" 'Fixture other'
     Relay 'T4' 'PASS'
     Relay 'T4' 'MISSION_COMPLETE'
+    Save "$project/other.md" 'changed after close'
+    $state=Status
+    Assert ($state.next_owner -eq 'CORE_ARCHITECT' -and $state.stage -eq 'RECHECK_PROJECT_MEMORY') 'Closed mission routed to planner'
+    Save "$project/other.md" 'Fixture other'
+    Passed 'Closed mission changes go to Core, without reopening prior tasks'
     $requirement=@{id='R1';key='audience';kind='REQUIREMENT';state='CONFIRMED';summary='customers';source_ref='decision.md';approval_ref='approval.md'}
     Record $requirement
     $requirement.id='R2'; $requirement.supersedes='R1'; $requirement.reason='disagreement'; $requirement.state='DISPUTED'
@@ -181,6 +214,35 @@ try {
     Reject { & "$scripts/init-governance.ps1" -ProjectPath $project } 'MEMORY_HISTORY'
     Assert (!(Test-Path $index)) 'Lost memory was recreated'
     Passed 'Conflicting snapshots and damaged history require recovery'
+    # At a task boundary recover only the missing executor, preserving the earlier map in the log.
+    Save $map ([IO.File]::ReadAllText($map).Replace('thread-executor-example','thread-replacement'))
+    $evt=@{event='ROLE_THREAD_REBOUND';schema_version=2;event_id='binding-change';project_id='local-example';execution_id='binding-change';role_id='BUILD_EXECUTOR';thread_id='thread-replacement';target_handle='thread-replacement';old_thread_id='thread-executor-example';old_target_handle='thread-executor-example';recovery_execution_id='recover-1';evidence_ref='updated.md';evidence='unit-fixture/reference'}
+    function Control($item) {
+        Save $inputFile ($item|ConvertTo-Json -Compress)
+        $null=& "$scripts/add-relay-event.ps1" -ProjectPath $project -EventPath $inputFile -ExpectedLogHash (Get-FileHash $log).Hash
+    }
+    Move-Item -LiteralPath "$run/history.jsonl" -Destination $index
+    Control $evt
+    Reject { Relay 'T5' 'DISPATCH' -Preview } 'REBOUND_RECOVERY_REQUIRED'
+    $recovery=$bootstrap.Replace('example-project','local-example').Replace('thread-executor-example','thread-replacement').Replace('BOOTSTRAP_','RECOVERY_') -replace 'REPLACE_WITH_REAL_PLATFORM_[A-Z_]+','unit-fixture/reference'
+    $seq=0
+    foreach ($line in ($recovery -split '\r?\n')) {
+        if (!$line.Trim()) {continue}
+        $item=$line|ConvertFrom-Json
+        if ($item.event -eq 'ROLE_THREAD_CREATED' -and $item.role_id -ne 'BUILD_EXECUTOR') {continue}
+        $item.execution_id='recover-1'
+        $seq++
+        $item | Add-Member event_id "recover-$seq"
+        $item | Add-Member schema_version 2
+        Control $item
+    }
+    $null=& "$scripts/check-bootstrap.ps1" -EventsPath $log -RoleMapPath $map -ExecutionId 'recover-1' -Mode Recovery
+    $null=& "$scripts/check-relay.ps1" -ProjectPath $project
+    $stale=([IO.File]::ReadAllLines($log) | Where-Object { $_ -match '"event":"DISPATCH"' } | Select-Object -First 1) | ConvertFrom-Json
+    $stale.PSObject.Properties.Remove('artifact_sha256')
+    $stale.event_id='stale-target';$stale.mission_id='M2';$stale.execution_id='fresh'
+    Reject { Control $stale } 'RELAY_TARGET_MISMATCH'
+    Passed 'Verified local recovery sequence preserves old targets and refuses stale ones'
     $old = Join-Path $run 'legacy'
     $null = New-Item -ItemType Directory -Path $old
     $null = & "$scripts/init-governance.ps1" -ProjectPath $old
@@ -192,7 +254,7 @@ try {
     $state = & "$scripts/get-onboarding-status.ps1" -ProjectPath $old -DiscoveryRoots $run -AsJson | ConvertFrom-Json
     Assert ($state.memory.status -eq 'LEGACY_UNINDEXED' -and !(Test-Path $oldIndex)) 'Legacy project silently migrated'
     Passed 'Existing projects preserve identity and opt in separately'
-    Write-Output "V1.0.0 project memory: $passed groups passed"
+    Write-Output "V1.0.1 project memory: $passed groups passed"
 } finally {
     if ([IO.Path]::GetFullPath($run).StartsWith((Join-Path $root '.test-artifacts\memory-')) -and (Test-Path -LiteralPath $run)) {
         Remove-Item -LiteralPath $run -Recurse -Force

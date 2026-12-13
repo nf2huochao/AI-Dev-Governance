@@ -1,5 +1,15 @@
 # 更新说明 / Changelog
 
+## v1.0.1 · 2026-12-14（公开测试）
+
+[发行说明 / Release notes](docs/RELEASE-v1.0.1.md) · [下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.1/ai-dev-governance-v1.0.1.zip) · [与 v1.0.0 比较](https://github.com/nf2huochao/AI-Dev-Governance/compare/v1.0.0...v1.0.1)
+
+- 可按编号追查决定来源、版本和相关派单。支持临时暂停、停用和失败经验的再试条件。项目经验保留在项目内。
+- 同一成果依赖多个输入时，复核按失效版本逐项记录。后续变化不会被旧复核自动消除。已结项后的变化交天枢核评估。
+- 新派单、交接、评审和关键结果记录文件指纹。明确要求返工的评审不能直接改用另一份通过文件。
+- 恢复时分开核对旧对话与新目标，检查换绑记录、真实创建及两组握手的结构。修正历史快照误报、跨 Mission 派单和索引丢失的提示。
+- Existing projects keep their history. New events record coverage and artifact fingerprints. Trace affected tasks, preserve separate historical bindings and require a new review after a negative decision. Local checks cannot authenticate platform activity or user approval.
+
 ## v1.0.0 · 2026-12-14（公开测试）
 
 [发行说明 / Release notes](docs/RELEASE-v1.0.0.md) · [下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.0/ai-dev-governance-v1.0.0.zip) · [与 v0.1.7 比较](https://github.com/nf2huochao/AI-Dev-Governance/compare/v0.1.7...v1.0.0)

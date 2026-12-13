@@ -1,6 +1,7 @@
 ﻿[CmdletBinding()]
 param([string]$ProjectPath, [switch]$AsJson, [string[]]$DiscoveryRoots = @(), [switch]$PromptOnly,
     [ValidateSet('CORE_ARCHITECT','MISSION_PLANNER','BUILD_EXECUTOR','EXTERNAL_ADVISOR')][string]$Role='CORE_ARCHITECT',
+    [string]$MemoryId,
     [ValidateRange(1,32)][int]$ContextLimit=8,
     [ValidateSet('Discuss','Skip','Decide','Draft','PromptOnly','Revise')][string]$PlanningIntent='Discuss',
     [AllowEmptyCollection()][string[]]$PlanningGaps)
@@ -27,6 +28,7 @@ if ([string]::IsNullOrWhiteSpace($ProjectPath)) { throw 'PROJECT_PATH_REQUIRED' 
 function Read-TaskSnapshot([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return }
     $text = [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8)
+    $text=($text -split '(?m)^##\s',2)[0]
     $fields = [regex]::Matches($text, '(?im)^\s*(?:-\s*)?(?:Current Task|TASK_ID)\s*:\s*`?([^`\r\n]+)')
     $ids = @($fields | ForEach-Object { $_.Groups[1].Value.Trim() } | Where-Object { Test-ConcreteRoleIdentity $_ } | Select-Object -Unique)
     $format = 'explicit_field'
@@ -185,7 +187,7 @@ if ($result.Contains('task_snapshots')) {
 if ($registry -and $result.structure -ne 'INVALID') {
     try {
         . (Join-Path $PSScriptRoot 'project-context.ps1')
-        $result['memory']=Get-ProjectContext $project $events $result $Role $ContextLimit
+        $result['memory']=Get-ProjectContext $project $events $result $Role $ContextLimit $MemoryId
         $m=$result.memory
         if ($result.stage -in @('RESUME_RELAY','RESUME_PROJECT','REVIEW_MISSION')) {
             if ($m.status -eq 'MISSION_CONFLICT') {
@@ -196,7 +198,11 @@ if ($registry -and $result.structure -ne 'INVALID') {
                 $result['reconciliation_required']=$true
                 $result['next_owner']='CORE_ARCHITECT'
                 $result.next_action='当前 Mission 与交接记录不一致。先核实原始批准和交接，再恢复工作。'
-            } elseif ($m.affected_tasks -contains $result.current_task -or ($result.stage -eq 'REVIEW_MISSION' -and $m.mission_recheck_required)) {
+            } elseif ($result.stage -eq 'REVIEW_MISSION' -and $m.mission_recheck_required) {
+                $result.stage='RECHECK_PROJECT_MEMORY'
+                $result['next_owner']='CORE_ARCHITECT'
+                $result.next_action='已结项任务的依据发生变化。由天枢核评估影响及是否需批准新 Mission，保留历史，不重开旧任务。'
+            } elseif ($m.affected_tasks -contains $result.current_task) {
                 $result.stage='RECHECK_PROJECT_MEMORY'
                 $result['next_owner']='MISSION_PLANNER'
                 $result.next_action='当前任务或结项依据已失效。先核对原始证据和受影响结论，保留历史，无依赖工作可继续。'

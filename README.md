@@ -10,7 +10,7 @@ AI开发治理局是一款装在 Codex 里的开源 Skill，帮你监督 AI 开�
 
 ![山水工坊中的四位协作者，从左至右分别负责方向、规划、实现和独立观察](docs/images/v1/atelier.webp)
 
-[**v1.0.0 公开测试版**](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.0)　·　[下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.0/ai-dev-governance-v1.0.0.zip)　·　[首次使用](docs/FIRST-USE-ONBOARDING.zh-CN.md)　·　[更新记录](CHANGELOG.md)　·　[反馈问题](https://github.com/nf2huochao/AI-Dev-Governance/issues)　·　[Apache-2.0](LICENSE)
+[**v1.0.1 公开测试版**](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.1)　·　[下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.1/ai-dev-governance-v1.0.1.zip)　·　[首次使用](docs/FIRST-USE-ONBOARDING.zh-CN.md)　·　[更新记录](CHANGELOG.md)　·　[反馈问题](https://github.com/nf2huochao/AI-Dev-Governance/issues)　·　[Apache-2.0](LICENSE)
 
 ## 你负责做决定，AI 负责把结果验证清楚
 
@@ -35,7 +35,7 @@ AI开发治理局是一款装在 Codex 里的开源 Skill，帮你监督 AI 开�
 ### 1. 复制一句话给 Codex 安装
 
 ```text
-请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v1.0.0 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
+请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v1.0.1 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
 ```
 
 安装完成后，在新 Codex 对话输入 **`$AIDG`**（全大写），选择 **AI开发治理局**。如果找不到，重启 Codex，再检查是否有同名旧版。已有项目请在任务交接结束后核对规则差异，安装新版不会自动升级正在运行的团队。
@@ -45,7 +45,7 @@ AI开发治理局是一款装在 Codex 里的开源 Skill，帮你监督 AI 开�
 
 ```powershell
 $src = Join-Path $env:TEMP ("ai-dev-governance-" + [guid]::NewGuid())
-git clone --depth 1 --branch v1.0.0 https://github.com/nf2huochao/AI-Dev-Governance.git $src
+git clone --depth 1 --branch v1.0.1 https://github.com/nf2huochao/AI-Dev-Governance.git $src
 if ($LASTEXITCODE -ne 0) { throw "GitHub download failed" }
 powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $src "scripts\install-local-skill.ps1")
 ```
@@ -103,6 +103,8 @@ $AIDG 用默认角色名建立团队。做一个本地笔记工具。输入文�
 
 项目记忆会记录决定的来源、变更原因和相关任务。依据变了，团队可以找出需要复查的工作。没有登记关联的旧任务仍需补查。经验要经过独立复核和你的确认，才会在当前项目复用。
 
+**v1.0.1**　你可以问“上次为什么这样决定，改了会影响哪些功能？”也可以说“先别用这条经验”。团队会核对原始记录，区分临时暂停和长期停用。验收文件后来被替换时，团队需要先核实旧版。未登记的历史仍需人工核对。
+
 | 碰到的情况 | 接下来会发生什么 |
 | --- | --- |
 | 等你批准真实数据接入 | 挂起相关任务，记入《等你回来批》。同一目标下还有已授权、无依赖且不抢写文件的工作，就先做那些 |
@@ -131,6 +133,7 @@ $AIDG 用默认角色名建立团队。做一个本地笔记工具。输入文�
 
 | 版本 | 主要变化 |
 | --- | --- |
+| [v1.0.1](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.1) | 按依据逐项复核、验收文件变更检测、历史身份恢复和记忆追溯 |
 | [v1.0.0](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.0) | 内置 PP、项目记忆、变更追溯和按用户结果验收 |
 | [v0.1.7](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.7) | 外参师改为可选，待批任务可以挂起 |
 | [v0.1.6](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.6) | 修复恢复误判，核对任务快照和安装来源 |

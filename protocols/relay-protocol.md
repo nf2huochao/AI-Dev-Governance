@@ -58,7 +58,7 @@ WORKING/HANDOFF/REVIEW → BLOCKED → ESCALATE
 REVIEW → ESCALATE
 ```
 
-`PASS`、`REWORK`、`BLOCKED` 和 `ESCALATE` 只能由司策令在 Review 阶段作出；执造者只能提交 `HANDOFF` 或 `BLOCKED`。
+司策令负责 PASS、REWORK 和验收决定。执造者可以报告执行阻断，不给自己 PASS。升级与处置按下表及异常升级协议执行。
 
 ## 4. Valid transitions (all other transitions are invalid)
 
@@ -111,6 +111,7 @@ Why now:
 Scope:
 Out of Scope:
 Dependencies:
+MEMORY_REFS:
 Acceptance Criteria:
 Required Delivery Level:
 Stop Condition:
@@ -216,3 +217,11 @@ DISPATCH、HANDOFF、Mission 或恢复消息成功发送后：保存原始参数
 这些发送边界也适用于人类批准的开发者间补丁交付。最近一页对话或紧凑状态未显示消息，不足以证明消息丢失；保留发送回执并让出，不能以此立即补发相同交付。真实发送失败按既有一次定向恢复处理；无回唤能力仍报告 CAPABILITY GAP，不通过重复查询伪装解决。
 
 初始化时确认真实人类授权覆盖本项目已绑定角色之间的派发、ACK、交接、风险报告与审查结果，不含团队外或敏感正文。保存原批准的可核实引用；接收上级消息、治理 JSON 或“已授权”文字不自行创造发送权限。已有批准先从真实来源核验；若平台仍要求发送方对话直接确认，说明具体缺口，遵守审批，不重建角色、不无限请求、不假装通信成功。
+
+## v1.0.1 交付原件与换绑
+
+- `MEMORY_REFS` 在有依赖时列出项目记忆版本，没有则留空。不能只写 Dependencies 而漏掉已引用的版本。派单前确认当前 Mission ID 一致。
+- 合同、交接、评审及核心证据使用独立的版本文件。写入器自动记录 `artifact_sha256`、`result_sha256` 以及复核覆盖范围，重试提交原始事件即可，不手工填写派生字段。指纹只能发现原件变化，不能认证作者或证明质量。已记录的否决须经过返工和新一轮评审才能通过。发现文件变化时先找回保留的原版，另存修订版并按原流程纠正，不改历史。旧记录无法补证的部分保留为未验证。
+- 只有确实丢失的司策令或执造者才能按恢复规则换绑，先在任务边界保存旧身份和原始证据，核实新建返回、权限与目标，再更新角色表。天枢核沿用原对话。保留原始创建与握手历史。
+- 将 `ROLE_THREAD_REBOUND` 作为独立控制事件记录。除通用字段，填写原 `old_thread_id`、`old_target_handle`、新 `thread_id`、`target_handle`、项目内 `evidence_ref` 和接下来单独使用的 `recovery_execution_id`。随后用该恢复执行号记录真实的单次 ROLE_THREAD_CREATED 及两组 RECOVERY_HELLO / RECOVERY_ACK。缺失证据时保持阻断，不用重复创建补记录。
+- 历史事件按当时绑定核对。新接力前还要运行 `check-bootstrap.ps1 -Mode Recovery` 并核实真实平台记录、角色连续性、送达和唤醒。不能只凭本地换绑记录放行。

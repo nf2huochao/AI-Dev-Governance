@@ -91,6 +91,7 @@ Why now:
 Scope:
 Out of Scope:
 Dependencies:
+MEMORY_REFS:
 Acceptance Criteria:
 Required Delivery Level:
 Stop Condition:

@@ -28,6 +28,11 @@ function Stable($value){
     $pairs=@(foreach($p in @($value.PSObject.Properties|Sort-Object Name)){(ConvertTo-Json -InputObject $p.Name -Compress)+':'+(Stable $p.Value)})
     '{'+($pairs -join ',')+'}'
 }
+# These fields are derived locally. Never import an asserted fingerprint or coverage.
+$derived=@('artifact_sha256','result_sha256','covered_memory_ids')
+foreach ($name in $derived) {
+    if ($event.PSObject.Properties.Name -contains $name) { throw "RELAY_RESERVED_FIELD: $name" }
+}
 $serialized=$event|ConvertTo-Json -Compress -Depth 32
 $stream=$null;$appending=$false;$originalLength=0
 try{
@@ -44,6 +49,7 @@ try{
     $records=@($lines|ForEach-Object{$_|ConvertFrom-Json})
     $duplicates=@($records|Where-Object{[string]$_.event_id -eq [string]$event.event_id})
     if($duplicates.Count){
+        foreach ($name in $derived) { $duplicates[0].PSObject.Properties.Remove($name) }
         if($duplicates.Count -ne 1 -or (Stable $duplicates[0]) -cne (Stable $event)){throw 'EVENT_ID_CONFLICT'}
         $null=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project -EventLines $lines
         Write-Output 'ALREADY_RECORDED: identical local event; no history change; platform_attestation=false'
@@ -55,13 +61,30 @@ try{
     # Do not reinterpret a historical PASS. Check evidence currency on new actions only.
     if ($event.event -in @('DISPATCH','PASS','MISSION_COMPLETE')) {
         . (Join-Path $PSScriptRoot 'project-context.ps1')
-        if ($event.event -eq 'DISPATCH' -and !$event.outcome_id) {
-            $mission=Read-CurrentFields (Join-Path $project '.ai-governance/CURRENT_MISSION.md') @('User Outcome')
-            if ($mission.user_outcome) { throw 'MISSION_OUTCOME_REQUIRED: include outcome_id and required_delivery_level' }
+        if ($event.event -eq 'DISPATCH') {
+            $mission=Read-CurrentFields (Join-Path $project '.ai-governance/CURRENT_MISSION.md') @('Mission ID','User Outcome')
+            if ($mission.mission_id -and $mission.mission_id -ne $event.mission_id) { throw 'CURRENT_MISSION_MISMATCH' }
+            if ($mission.user_outcome -and !$event.outcome_id) { throw 'MISSION_OUTCOME_REQUIRED: include outcome_id and required_delivery_level' }
         }
         $index=Read-ProjectMemory -Project $project
-        $null=Get-MemoryImpact $index ($records + @($event)) $event
+        $impact=Get-MemoryImpact $index ($records + @($event)) $event
+        if ($impact.Coverage.Count) { $event | Add-Member covered_memory_ids $impact.Coverage }
     }
+    $artifact=@{DISPATCH='contract_ref'; HANDOFF='handoff_ref'; REVIEW='review_ref'; PASS='review_ref'}[[string]$event.event]
+    if ($artifact) {
+        . (Join-Path $PSScriptRoot 'project-evidence.ps1')
+        . (Join-Path $PSScriptRoot 'role-map-parser.ps1')
+        $path=Resolve-ProjectEvidence $project $event.$artifact $artifact
+        $event | Add-Member artifact_sha256 (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        if ($event.event -eq 'PASS') {
+            $ref=Get-RoleMapField ([IO.File]::ReadAllText($path)) 'Core End-to-End Evidence'
+            if ($ref) {
+                $resultPath=Resolve-ProjectEvidence $project $ref 'Core End-to-End Evidence'
+                $event | Add-Member result_sha256 (Get-FileHash -LiteralPath $resultPath -Algorithm SHA256).Hash
+            }
+        }
+    }
+    $serialized=$event|ConvertTo-Json -Compress -Depth 32
     if ($CheckOnly) {
         Write-Output 'RELAY_PREVIEW_ONLY: no message sent, no event appended, no authority granted'
         return

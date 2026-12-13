@@ -10,7 +10,7 @@ You can follow and interrupt three separate AI chats. One keeps track of your go
 
 ![Four collaborators in a mountain workshop, responsible for direction, planning, implementation and outside review](docs/images/v1/atelier.webp)
 
-[**v1.0.0 Public Beta**](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.0) · [Download runtime ZIP](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.0/ai-dev-governance-v1.0.0.zip) · [First use in Chinese](docs/FIRST-USE-ONBOARDING.zh-CN.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/nf2huochao/AI-Dev-Governance/issues) · [Apache-2.0](LICENSE)
+[**v1.0.1 Public Beta**](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.1) · [Download runtime ZIP](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.1/ai-dev-governance-v1.0.1.zip) · [First use in Chinese](docs/FIRST-USE-ONBOARDING.zh-CN.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/nf2huochao/AI-Dev-Governance/issues) · [Apache-2.0](LICENSE)
 
 ## You make the decisions. The team checks the results.
 
@@ -35,7 +35,7 @@ Testing focuses on Windows. Team mode requires Codex to support visible independ
 ### 1. Paste this into Codex to install
 
 ```text
-Install AI Dev Governance (AIDG) from tag v1.0.0 at https://github.com/nf2huochao/AI-Dev-Governance using scripts/install-local-skill.ps1. Check for both AIDG and the old name ai-dev-governance. If found, stop and explain its location and backup options. Do not overwrite it or migrate any projects. Tell me how to invoke it in a new chat.
+Install AI Dev Governance (AIDG) from tag v1.0.1 at https://github.com/nf2huochao/AI-Dev-Governance using scripts/install-local-skill.ps1. Check for both AIDG and the old name ai-dev-governance. If found, stop and explain its location and backup options. Do not overwrite it or migrate any projects. Tell me how to invoke it in a new chat.
 ```
 
 In a new Codex chat, type **`$AIDG`** in uppercase and select **AI开发治理局**. If it does not appear, restart Codex and check for duplicate installations. For an existing project, compare policies at a task boundary. Installing the Skill does not upgrade a running team.
@@ -45,7 +45,7 @@ In a new Codex chat, type **`$AIDG`** in uppercase and select **AI开发治理�
 
 ```powershell
 $src = Join-Path $env:TEMP ("ai-dev-governance-" + [guid]::NewGuid())
-git clone --depth 1 --branch v1.0.0 https://github.com/nf2huochao/AI-Dev-Governance.git $src
+git clone --depth 1 --branch v1.0.1 https://github.com/nf2huochao/AI-Dev-Governance.git $src
 if ($LASTEXITCODE -ne 0) { throw "GitHub download failed" }
 powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $src "scripts\install-local-skill.ps1")
 ```
@@ -103,6 +103,8 @@ Later you ask to close the app without clicking Save and still get your text bac
 
 Project memory records the source of each decision, the reasons for changes and the tasks that depend on it. When a source changes, the team can identify linked work for review. Older tasks without recorded links need manual inspection. Lessons can be reused in the current project only after independent review and your confirmation.
 
+**v1.0.1** Ask “Why did we decide this, and what would a change affect?” or “Stop using this lesson for now.” The team checks the source and distinguishes a pause from retiring a rule. Replaced acceptance files require verification against the original. Older untracked work still needs manual review.
+
 | Situation | What the team does |
 | --- | --- |
 | Access to real data awaits approval | Park the affected task in the pending approvals list. Continue authorized, independent tasks in the same mission that do not conflict over files |
@@ -131,6 +133,7 @@ The project’s `.ai-governance/` folder holds the startup brief, current goal a
 
 | Version | Main changes |
 | --- | --- |
+| [v1.0.1](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.1) | Per-input rechecks, evidence changes, binding history and memory trace |
 | [v1.0.0](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v1.0.0) | Built-in PP, project memory, change tracking and outcome review |
 | [v0.1.7](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.7) | Optional advisor and the ability to park pending approvals |
 | [v0.1.6](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.6) | Recovery fixes, snapshot reconciliation and installation checks |

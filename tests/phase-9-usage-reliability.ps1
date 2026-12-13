@@ -66,6 +66,10 @@ try{
         Assert ($r.Code -ne 0 -and $r.Text -match 'OUTCOME_FIELD_REQUIRED' -and !(Get-Item $history).Length) 'Empty criterion silently accepted'
         W (Join-Path $dir 'task.md') ($header+$criteria)
         foreach($e in @($dispatch,(Event 'ACK'),(Event 'WORKING'))){$r=Append $q $e;Assert ($r.Code -eq 0) $r.Text}
+        W (Join-Path $dir 'task.md') ($header+$criteria.Replace('Export opens with amount 60','Button visible'))
+        $r=Append $q (Event 'HANDOFF')
+        Assert ($r.Code -ne 0 -and $r.Text -match 'RELAY_ARTIFACT_CHANGED') 'Contract was weakened after dispatch'
+        W (Join-Path $dir 'task.md') ($header+$criteria)
         $handoff=Event 'HANDOFF';$handoff.handoff_ref='.ai-governance/partial.md'
         W (Join-Path $dir 'partial.md') ($header+"Observed Result: Local sample opens`nAchieved Delivery Level: ISOLATED_TESTED`n")
         $review=Event 'REVIEW';$review.review_ref='.ai-governance/partial-review.md'
@@ -89,11 +93,30 @@ try{
         W (Join-Path $dir 'result.txt') 'Synthetic regression fixture only. No platform communication or real live test.'
         W (Join-Path $dir 'final.md') $result.Replace('EXPORT','IMPORT')
         $r=Append $q $pass
-        Assert ($r.Code -ne 0 -and $r.Text -match 'OUTCOME_ID_MISMATCH' -and (Get-FileHash $history).Hash -eq $hash) 'Review switched the agreed outcome'
+        Assert ($r.Code -ne 0 -and $r.Text -match 'RELAY_ARTIFACT_CHANGED' -and (Get-FileHash $history).Hash -eq $hash) 'Review switched the agreed outcome'
         W (Join-Path $dir 'final.md') $result
         $r=Append $q $pass;Assert ($r.Code -eq 0) $r.Text
+        $report=@{schema_version=2; event='MISSION_COMPLETE'; project_id='usage-fixture'; mission_id='M1';role_id='MISSION_PLANNER';thread_id='tp';evidence='fixture';evidence_ref='.ai-governance/task.md';execution_id='close';event_id='close'}
+        W (Join-Path $dir 'result.txt') 'changed'
+        $r=Append $q $report
+        Assert ($r.Code -ne 0 -and $r.Text -match 'RELAY_RESULT_CHANGED') 'Replaced evidence silently passed'
+        W (Join-Path $dir 'result.txt') 'Synthetic regression fixture only. No platform communication or real live test.'
         $r=Run 'check-relay.ps1' @('-ProjectPath',$q)
         Assert ($r.Code -eq 0 -and $r.Text -match 'outcome_linked_tasks=1' -and $r.Text -match 'platform_attestation=false') $r.Text
+    }
+    Case 'Explicit rework cannot be replaced by a different PASS file' {
+        $x=New-Project 'review-conflict'
+        $dir=Join-Path $x '.ai-governance'
+        $meta="PROJECT_ID: usage-fixture`nTASK_ID: T1`n"
+        W (Join-Path $dir 'negative.md') ($meta+"Decision: REWORK")
+        W (Join-Path $dir 'positive.md') ($meta+"Decision: PASS")
+        $review=Event 'REVIEW';$review.review_ref='.ai-governance/negative.md'
+        $pass=Event 'PASS';$pass.review_ref='.ai-governance/positive.md'
+        foreach ($e in @((Event 'DISPATCH'),(Event 'ACK'),(Event 'WORKING'),(Event 'HANDOFF'),$review)) {
+            $r=Append $x $e;Assert ($r.Code -eq 0) $r.Text
+        }
+        $r=Append $x $pass
+        Assert ($r.Code -ne 0 -and $r.Text -match 'REVIEW_DECISION_CONFLICT') 'Missed negative review'
     }
     Case 'validated writer executes the real local relay chain' {
         foreach($s in @('DISPATCH','ACK','WORKING','HANDOFF','REVIEW','PASS')){$r=Append $p (Event $s);Assert ($r.Code -eq 0) $r.Text}

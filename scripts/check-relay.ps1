@@ -46,6 +46,15 @@ function Check-Reference($Event, [string]$Property, [int]$Number, [switch]$TaskA
     $path = Resolve-ProjectEvidence $project $ref $Property
     if ($TaskArtifact) {
         $text = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)
+        if ($Event.artifact_sha256 -and $Event.artifact_sha256 -ne (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash) {
+            throw "RELAY_ARTIFACT_CHANGED: $Property at event $Number"
+        }
+        if ($Event.result_sha256 -and $Event.event -eq 'PASS') {
+            $resultPath=Resolve-ProjectEvidence $project (Get-RoleMapField $text 'Core End-to-End Evidence') 'Core End-to-End Evidence'
+            if ($Event.result_sha256 -ne (Get-FileHash -LiteralPath $resultPath -Algorithm SHA256).Hash) {
+                throw "RELAY_RESULT_CHANGED: event $Number"
+            }
+        }
         foreach ($field in @('PROJECT_ID','TASK_ID')) {
             $value = Get-RoleMapField $text $field
             if ($value -ne [string]$Event.($field.ToLowerInvariant())) { throw "RELAY_ARTIFACT_CONTEXT_MISMATCH: $Property / $field" }
@@ -124,6 +133,7 @@ function Check-ParkedResolution($Event, $Task, [int]$Number, [string]$Decision) 
     if (-not (Get-RoleMapField $record 'HUMAN_DECISION_REF')) { throw 'PARKED_HUMAN_DECISION_REF_REQUIRED' }
 }
 
+$history=New-Object System.Collections.Generic.List[object]
 foreach ($line in $lines) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     $count++
@@ -132,6 +142,61 @@ foreach ($line in $lines) {
         $event = $line | ConvertFrom-Json
         if ($null -eq $event -or $event -is [array] -or $event -isnot [pscustomobject]) { throw 'expected event object' }
     } catch { throw "Invalid JSON object at event $count" }
+    $history.Add($event)
+}
+
+# Reconstruct each prior binding from the latest role map, never by guessing a handle.
+# Replaying a local transition cannot establish real delivery or permission.
+$bindings=@{}
+foreach ($row in $registry.Rows) { $bindings[$row.RoleId]=$row }
+for ($i=$history.Count-1; $i -ge 0; $i--) {
+    $change=$history[$i]
+    if ($change.event -ne 'ROLE_THREAD_REBOUND') { continue }
+    $roleId=[string]$change.role_id
+    if ($roleId -notin @('MISSION_PLANNER','BUILD_EXECUTOR')) { throw 'REBOUND_ROLE_INVALID' }
+    foreach ($field in 'old_thread_id','old_target_handle','thread_id','target_handle','recovery_execution_id','evidence_ref') {
+        Require-Text $change $field ($i+1)
+    }
+    $current=$bindings[$roleId]
+    if ($current.BindingStatus -ne 'BOUND' -or $current.ThreadId -ne $change.thread_id -or
+        $current.TargetHandle -ne $change.target_handle -or $change.old_thread_id -eq $change.thread_id) {
+        throw 'REBOUND_BINDING_CHAIN_INVALID'
+    }
+    $bindings[$roleId]=[pscustomobject]@{ThreadId=$change.old_thread_id;TargetHandle=$change.old_target_handle;BindingStatus='BOUND'}
+}
+
+$count=0
+$recovering=$null
+foreach ($event in $history) {
+    $count++
+    if ($recovering -and $event.event -notin @('ROLE_THREAD_CREATED','RECOVERY_HELLO','RECOVERY_ACK')) {
+        throw 'REBOUND_RECOVERY_REQUIRED'
+    }
+    if ($event.event -eq 'ROLE_THREAD_REBOUND') {
+        Check-Reference $event 'evidence_ref' $count
+        $bindings[$event.role_id]=[pscustomobject]@{ThreadId=$event.thread_id;TargetHandle=$event.target_handle;BindingStatus='BOUND'}
+        $recovering=$event.recovery_execution_id
+        $replacement=$event
+        $creationFound=$false
+        $step=0
+    } elseif ($recovering -and $event.event -eq 'ROLE_THREAD_CREATED') {
+        if ($creationFound -or $step -or $event.execution_id -ne $recovering -or $event.role_id -ne $replacement.role_id -or
+            $event.thread_id -ne $replacement.thread_id -or $event.binding_mode -ne 'CREATED_THREAD' -or $event.creation_mode -ne 'ENSURE') {
+            throw 'REBOUND_CREATION_INVALID'
+        }
+        $creationFound=$true
+    } elseif ($recovering -and $event.event -in @('RECOVERY_HELLO','RECOVERY_ACK')) {
+        $pair=@('CORE_ARCHITECT','MISSION_PLANNER','MISSION_PLANNER','BUILD_EXECUTOR')
+        $from=$pair[$step]; $to=$pair[($step -bxor 1)]
+        $requiredEvent=@('RECOVERY_HELLO','RECOVERY_ACK')[$step % 2]
+        $requiredStatus=@('SENT','RECEIVED_AND_REPLIED')[$step % 2]
+        if (!$creationFound -or $event.execution_id -ne $recovering -or $event.task_id -or $event.event -ne $requiredEvent -or
+            $event.status -ne $requiredStatus -or $event.role_id -ne $from -or $event.target_role_id -ne $to -or
+            $event.thread_id -ne $bindings[$from].ThreadId -or $event.target_thread_id -ne $bindings[$to].ThreadId -or
+            $event.target_handle -ne $bindings[$to].TargetHandle) { throw 'REBOUND_RECOVERY_INVALID' }
+        $step++
+        if ($step -eq 4) { $recovering=$null }
+    }
     Require-Text $event 'event' $count
     Require-Text $event 'project_id' $count
     if ($event.PSObject.Properties.Name -contains 'memory_refs') {
@@ -153,7 +218,7 @@ foreach ($line in $lines) {
             if ($previous -ne 'PASS' -or $event.role_id -ne 'MISSION_PLANNER' -or $event.mission_id -ne $active.MissionId -or $closedMissions.ContainsKey([string]$event.mission_id)) { throw 'MISSION_COMPLETION_INVALID: completion requires the current reviewed PASS and a unique Planner report' }
             if (-not $registry) { throw 'MISSION_COMPLETION_REQUIRES_ROLE_MAP' }
             if (@($parkedTasks.Values | Where-Object MissionId -eq $event.mission_id).Count) { throw 'MISSION_HAS_PENDING_PARKED_TASKS' }
-            $planner = @($registry.Rows | Where-Object RoleId -eq 'MISSION_PLANNER')[0]
+            $planner = $bindings['MISSION_PLANNER']
             if ($planner.BindingStatus -ne 'BOUND' -or $event.thread_id -ne $planner.ThreadId) { throw 'RELAY_ROLE_THREAD_MISMATCH: mission completion' }
             Check-Reference $event 'evidence_ref' $count
             $closedMissions[[string]$event.mission_id] = $true
@@ -163,7 +228,7 @@ foreach ($line in $lines) {
             Require-Text $event 'mission_id' $count
             if (-not $parkedTasks.ContainsKey([string]$event.task_id)) { throw 'PARKED_TASK_NOT_FOUND' }
             if (-not $registry -or $event.role_id -ne 'MISSION_PLANNER') { throw 'PARKED_CANCELLATION_REQUIRES_PLANNER' }
-            $planner = @($registry.Rows | Where-Object RoleId -eq 'MISSION_PLANNER')[0]
+            $planner = $bindings['MISSION_PLANNER']
             if ($planner.BindingStatus -ne 'BOUND' -or $event.thread_id -ne $planner.ThreadId) { throw 'RELAY_ROLE_THREAD_MISMATCH: parked cancellation' }
             Check-Reference $event 'evidence_ref' $count
             Check-ParkedResolution $event $parkedTasks[[string]$event.task_id] $count 'CANCELLED'
@@ -190,7 +255,7 @@ foreach ($line in $lines) {
     if ($actorRules[$state] -notcontains [string]$event.actor) { throw "Invalid actor '$($event.actor)' for state '$state' at event $count" }
     if ($state -eq 'DISPATCH' -and $closedMissions.ContainsKey([string]$event.mission_id)) { throw 'MISSION_ALREADY_COMPLETED: obtain a new approved Mission instead of manufacturing tasks' }
     if ($registry -and ($event.PSObject.Properties.Name -contains 'thread_id')) {
-        $role = @($registry.Rows | Where-Object RoleId -eq $roleIds[[string]$event.actor])
+        $role = @($bindings[$roleIds[[string]$event.actor]])
         if ($role.Count -ne 1 -or $role[0].BindingStatus -ne 'BOUND' -or $event.thread_id -ne $role[0].ThreadId) { throw "RELAY_ROLE_THREAD_MISMATCH: event $count" }
     }
     if ($strictMode) {
@@ -211,11 +276,13 @@ foreach ($line in $lines) {
             $handoffText=Check-Reference $event 'handoff_ref' $count -TaskArtifact -ReturnText
         }
         if ($state -in @('REVIEW','PASS','REWORK')) {
+            if ($state -eq 'REVIEW') { $reviewDecision=$null }
             $reviewText=Check-Reference $event 'review_ref' $count -TaskArtifact -ReturnText
+            if ($state -eq 'REVIEW') { $reviewDecision=Get-RoleMapField $reviewText 'Decision' }
         }
         if ($state -in @('DISPATCH','HANDOFF')) {
             $targetId = if ($state -eq 'DISPATCH') { 'BUILD_EXECUTOR' } else { 'MISSION_PLANNER' }
-            $target = @($registry.Rows | Where-Object RoleId -eq $targetId)[0]
+            $target = $bindings[$targetId]
             Require-Text $event 'target_thread_id' $count; Require-Text $event 'target_handle' $count
             if ($event.target_thread_id -ne $target.ThreadId -or $event.target_handle -ne $target.TargetHandle) { throw "RELAY_TARGET_MISMATCH: event $count" }
         }
@@ -293,6 +360,7 @@ foreach ($line in $lines) {
             Confirm-OutcomeLinks $outcome $handoffText $reviewText
             $outcomeLinkedTasks++
         }
+        if ($reviewDecision -in @('REWORK','BLOCKED','ESCALATE','FAIL')) { throw 'REVIEW_DECISION_CONFLICT' }
         $completedTasks++; $closedTasks[$context.TaskId] = $true
         if ($strictMode) { $evidenceLinkedTasks++ }
     }

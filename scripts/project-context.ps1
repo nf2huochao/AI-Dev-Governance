@@ -16,7 +16,7 @@ function Read-CurrentFields($Path,$Names) {
     return $data
 }
 
-function Get-ProjectContext($Project,$Events,$State,$Role,$Limit) {
+function Get-ProjectContext($Project,$Events,$State,$Role,$Limit,$MemoryId) {
     $memory=Read-ProjectMemory -Project $Project
     $context=[ordered]@{
         status=$(if($memory.Indexed){'LOCAL_REFERENCES_ONLY'}else{'LEGACY_UNINDEXED'})
@@ -54,12 +54,33 @@ function Get-ProjectContext($Project,$Events,$State,$Role,$Limit) {
     $affected=@($impact.Affected.Keys | Where-Object { !$taskOnly -or $_ -eq $task } | Sort-Object @{Expression={$_ -ne $task}}, {$_})
     $context.affected_count=$affected.Count
     $context.affected_tasks=@($affected | Select-Object -First $Limit)
+    $context.affected_inputs=@{}
     $context.affected_basis=@{}
-    foreach ($id in $context.affected_tasks) { $context.affected_basis[$id]=$impact.Affected[$id] }
+    foreach ($id in $context.affected_tasks) {
+        $context.affected_basis[$id]=$impact.Affected[$id]
+        $context.affected_inputs[$id]=$impact.Causes[$id]
+    }
     $context.mission_recheck_required=[bool]($missionId -and $impact.Pending.Values -contains $missionId)
     $context.basis_ids=@(foreach ($id in $dispatch.memory_refs) { $id })
     $context.unindexed_dispatch_count=@($Events | Where-Object { $_.event -eq 'DISPATCH' -and !$_.memory_refs }).Count
     $linked=Get-MemoryAncestors $memory $context.basis_ids
+    # Show provenance on demand. Inactive text and unrelated tasks stay out of the projection.
+    if ($MemoryId) {
+        $item=$memory.ById[$MemoryId]
+        $context.trace=@{status='NOT_IN_SCOPE_OR_UNKNOWN'}
+        if ($item -and (!$item.mission_id -or $item.mission_id -eq $missionId) -and (!$taskOnly -or $linked.ContainsKey($MemoryId))) {
+            $uses=@(foreach ($e in $Events) {
+                if ($e.event -ne 'DISPATCH' -or !$e.memory_refs -or ($taskOnly -and $e.task_id -ne $task)) { continue }
+                if ((Get-MemoryAncestors $memory $e.memory_refs).ContainsKey($MemoryId)) { $e.task_id }
+            })
+            $context.trace=[ordered]@{
+                status=$(if ($memory.Issues[$MemoryId]) { $memory.Issues[$MemoryId] } else { 'CURRENT' })
+                record=($item | Select-Object id,key,kind,mission_id,source_ref,review_ref,approval_ref,recorded_utc,depends_on,supersedes,valid_until)
+                linked_tasks=@($uses | Sort-Object -Unique | Select-Object -First $Limit)
+                dispatch_count=$uses.Count
+            }
+        }
+    }
     $relevant=@(foreach ($r in $memory.Rows) {
         if ($r.mission_id -and $r.mission_id -ne $missionId) { continue }
         if ($taskOnly -and !$linked.ContainsKey($r.id)) { continue }
@@ -81,7 +102,7 @@ function Get-ProjectContext($Project,$Events,$State,$Role,$Limit) {
     }
     $context.omitted_count=[Math]::Max(0,$relevant.Count-$Limit)
     $context.current=@($relevant | Sort-Object priority,id | Select-Object -First $Limit | ForEach-Object {
-        $_.row | Select-Object id,key,kind,state,summary,source_ref,review_ref,approval_ref,valid_until,depends_on,supersedes,reason
+        $_.row | Select-Object id,key,kind,state,summary,source_ref,review_ref,approval_ref,valid_until,depends_on,supersedes,reason,retry_when
     })
     return $context
 }
