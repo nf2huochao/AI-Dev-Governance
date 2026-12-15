@@ -12,19 +12,19 @@
 复制这一句给 Codex。
 
 ```text
-请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v1.1.0 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
+请从 https://github.com/nf2huochao/AI-DG 的 v1.1.0 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
 ```
 
 在新对话输入 `$AIDG`。可直接说“按我确认的要求逐项验收，告诉我哪些有实测、哪些还没验证”。通用小写命名校验器不接受大写名称，客户端识别情况可能不同。
 
-[首次使用](../docs/FIRST-USE-ONBOARDING.zh-CN.md) · [验收规则](../protocols/review-protocol.md) · [问题反馈](https://github.com/nf2huochao/AI-Dev-Governance/issues)
+[首次使用](../docs/FIRST-USE-ONBOARDING.zh-CN.md) · [验收规则](../protocols/review-protocol.md) · [问题反馈](https://github.com/nf2huochao/AI-DG/issues)
 
 ## English
 
 For critical tasks, the planner records the agreed criteria before dispatch and checks each one against the latest handoff, build and raw evidence. A successful save in memory cannot prove persistence after reopening. The exact-text check compares expected, observed and recorded output. Judgment calls require reasons and user acceptance requires a feedback reference. These checks cannot authenticate real users, communication or reviewer independence. Existing history and lightweight tasks stay on their original path.
 
 ```text
-Install AI Dev Governance (AIDG) from tag v1.1.0 at https://github.com/nf2huochao/AI-Dev-Governance using scripts/install-local-skill.ps1. Check for both AIDG and the old name ai-dev-governance. If found, stop and explain its location and backup options. Do not overwrite it or migrate any projects. Tell me how to invoke it in a new chat.
+Install AI Dev Governance (AIDG) from tag v1.1.0 at https://github.com/nf2huochao/AI-DG using scripts/install-local-skill.ps1. Check for both AIDG and the old name ai-dev-governance. If found, stop and explain its location and backup options. Do not overwrite it or migrate any projects. Tell me how to invoke it in a new chat.
 ```
 
 Start a new chat and invoke `$AIDG`. This is a public beta. Platform discovery may vary. The generic lowercase-only Skill validator rejects the uppercase invocation name.

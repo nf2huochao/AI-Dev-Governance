@@ -8,4 +8,4 @@
 
 当时已完成隔离环境中的基础通信验证。不同用户环境、外参师实际 MCP、完整开发接力和长期恢复仍需要独立验证。历史安装包内的版本标识仍可能显示 `0.1.0-beta.1`；新增标签不会改写历史代码。
 
-建议新用户安装包含后续修复的 [v0.1.1](https://github.com/nf2huochao/AI-Dev-Governance/releases/tag/v0.1.1)。
+建议新用户安装包含后续修复的 [v0.1.1](https://github.com/nf2huochao/AI-DG/releases/tag/v0.1.1)。

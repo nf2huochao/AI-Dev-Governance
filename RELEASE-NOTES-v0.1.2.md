@@ -22,4 +22,4 @@
 
 Windows PowerShell 5.1 and PowerShell 7.6.5 full suites each passed 18/18 test files. Recovery regressions passed 8/8; user-journey regressions passed 11/11. These are local deterministic checks. New-user discovery, real multi-chat communication, wake-up, and External Advisor MCP access still require platform testing.
 
-See the [README](https://github.com/nf2huochao/AI-Dev-Governance/blob/v0.1.2/README.md) and [full changelog](https://github.com/nf2huochao/AI-Dev-Governance/blob/v0.1.2/CHANGELOG.md). Before updating, check for an existing Skill and do not overwrite it without confirming a safe backup path.
+See the [README](https://github.com/nf2huochao/AI-DG/blob/v0.1.2/README.md) and [full changelog](https://github.com/nf2huochao/AI-DG/blob/v0.1.2/CHANGELOG.md). Before updating, check for an existing Skill and do not overwrite it without confirming a safe backup path.

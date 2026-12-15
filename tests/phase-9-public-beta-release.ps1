@@ -19,14 +19,14 @@ $published = [regex]::Match($readme,'/releases/tag/(v[0-9.]+)\)').Groups[1].Valu
 if (!$published) { throw 'Missing public release link' }
 foreach ($doc in @($readme,$english)) {
     Assert-Contains $doc $package.package_version 'README must identify the checked package.'
-    Assert-Contains $doc "git clone --depth 1 --branch $published https://github.com/nf2huochao/AI-Dev-Governance.git" 'Public install command must match the public release link.'
+    Assert-Contains $doc "git clone --depth 1 --branch $published https://github.com/nf2huochao/AI-DG.git" 'Public install command must match the public release link.'
     if ($published -ne $version) {
         Assert-Contains $doc "V$($package.package_version)" 'Label the local candidate independently.'
         Assert-Contains $doc "--branch $version" 'Document the post-publication version switch.'
     }
 }
 Assert-Contains $readme 'TEAM_FIRST_BOOTSTRAP' 'README must describe the approved Team-First order.'
-Assert-Contains $readme 'https://github.com/nf2huochao/AI-Dev-Governance.git' 'README install command must use the public repository.'
+Assert-Contains $readme 'https://github.com/nf2huochao/AI-DG.git' 'README install command must use the public repository.'
 Assert-Contains $readme 'v0.1.0-beta.1' 'README must distinguish the earlier public beta tag.'
 Assert-Contains $readme 'CHANGELOG.md' 'README must link to the current update notes.'
 Assert-Contains $readme 'EXTERNAL_VALIDATION_IN_PROGRESS' 'README must separate verified features from external validation.'

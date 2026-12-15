@@ -22,7 +22,7 @@ PowerShell 7.6.5、Windows PowerShell 5.1 完整回归各 20/20 通过，新增�
 
 将下面一句话复制给 Codex：
 
-> 请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v0.1.4 安装 ai-dev-governance；先检查同名安装，有则说明安全备份更新方案，不要覆盖。已有团队只读比较规则差异，不重建角色、不改历史。
+> 请从 https://github.com/nf2huochao/AI-DG 的 v0.1.4 安装 ai-dev-governance；先检查同名安装，有则说明安全备份更新方案，不要覆盖。已有团队只读比较规则差异，不重建角色、不改历史。
 
 重新安装不会自动迁移运行中项目的规则。请在当前任务结束后，核对项目定制、备份并经授权更新。
 

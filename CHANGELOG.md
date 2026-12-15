@@ -1,8 +1,14 @@
 # 更新说明 / Changelog
 
+## 2026-12-16 · 仓库更名 / Repository rename
+
+仓库已更名为 [AI-DG](https://github.com/nf2huochao/AI-DG)。调用名 $AIDG 和已发布的安装包保持不变，无需重装。
+
+The repository is now AI-DG. Existing installations, the $AIDG command and published ZIPs are unchanged.
+
 ## v1.1.0 · 2026-12-16（公开测试）
 
-[发行说明 / Release notes](docs/RELEASE-v1.1.0.md) · [下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.1.0/ai-dev-governance-v1.1.0.zip) · [与 v1.0.1 比较](https://github.com/nf2huochao/AI-Dev-Governance/compare/v1.0.1...v1.1.0)
+[发行说明 / Release notes](docs/RELEASE-v1.1.0.md) · [下载运行包](https://github.com/nf2huochao/AI-DG/releases/download/v1.1.0/ai-dev-governance-v1.1.0.zip) · [与 v1.0.1 比较](https://github.com/nf2huochao/AI-DG/compare/v1.0.1...v1.1.0)
 
 - 关键任务先约定逐项验收标准。评审要匹配当前交接、交付版本和验收对话，逐项给出观测结果与反例检查。
 - 精确文本由脚本对照原始输出。专业判断要说明理由，用户验收要保留反馈来源。脚本不能认证意见、身份或授权。
@@ -12,7 +18,7 @@ Per-criterion review links expectations to the current handoff, build and raw ev
 
 ## v1.0.1 · 2026-12-14（公开测试）
 
-[发行说明 / Release notes](docs/RELEASE-v1.0.1.md) · [下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.1/ai-dev-governance-v1.0.1.zip) · [与 v1.0.0 比较](https://github.com/nf2huochao/AI-Dev-Governance/compare/v1.0.0...v1.0.1)
+[发行说明 / Release notes](docs/RELEASE-v1.0.1.md) · [下载运行包](https://github.com/nf2huochao/AI-DG/releases/download/v1.0.1/ai-dev-governance-v1.0.1.zip) · [与 v1.0.0 比较](https://github.com/nf2huochao/AI-DG/compare/v1.0.0...v1.0.1)
 
 - 可按编号追查决定来源、版本和相关派单。支持临时暂停、停用和失败经验的再试条件。项目经验保留在项目内。
 - 同一成果依赖多个输入时，复核按失效版本逐项记录。后续变化不会被旧复核自动消除。已结项后的变化交天枢核评估。
@@ -22,7 +28,7 @@ Per-criterion review links expectations to the current handoff, build and raw ev
 
 ## v1.0.0 · 2026-12-14（公开测试）
 
-[发行说明 / Release notes](docs/RELEASE-v1.0.0.md) · [下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.0/ai-dev-governance-v1.0.0.zip) · [与 v0.1.7 比较](https://github.com/nf2huochao/AI-Dev-Governance/compare/v0.1.7...v1.0.0)
+[发行说明 / Release notes](docs/RELEASE-v1.0.0.md) · [下载运行包](https://github.com/nf2huochao/AI-DG/releases/download/v1.0.0/ai-dev-governance-v1.0.0.zip) · [与 v0.1.7 比较](https://github.com/nf2huochao/AI-DG/compare/v0.1.7...v1.0.0)
 
 ### 新增
 

@@ -8,10 +8,10 @@
 在 Windows 上打开 Codex，把下面这句话发给它。新安装默认放在当前用户主目录的 `.agents/skills/AIDG`。使用 Git 下载时需要先安装 Git。
 
 ```text
-请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v1.1.0 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
+请从 https://github.com/nf2huochao/AI-DG 的 v1.1.0 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
 ```
 
-也可以[下载 v1.1.0 运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.1.0/ai-dev-governance-v1.1.0.zip)。解压后在包含 `SKILL.md` 的目录打开 Codex，让它运行 `scripts/install-local-skill.ps1`。安装完成后切回自己的项目目录。
+也可以[下载 v1.1.0 运行包](https://github.com/nf2huochao/AI-DG/releases/download/v1.1.0/ai-dev-governance-v1.1.0.zip)。解压后在包含 `SKILL.md` 的目录打开 Codex，让它运行 `scripts/install-local-skill.ps1`。安装完成后切回自己的项目目录。
 
 已经安装过旧版时，请先让 Codex 核对当前版本和路径，确认备份方案后再把旧版移出技能扫描目录。不要在进行中的任务里替换项目规则。用新对话核对新版本，已有项目在交接结束后单独决定是否迁移。
 

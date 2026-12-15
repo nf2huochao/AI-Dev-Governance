@@ -14,6 +14,6 @@ Windows PowerShell 5.1 和 PowerShell 7.6.5 的完整回归各 17/17 通过，�
 
 ## 安装
 
-请按 [中文 README 安装说明](https://github.com/nf2huochao/AI-Dev-Governance/blob/v0.1.1/README.md#安装方式--installation) 操作，或将其中的一句话复制给 Codex。安装前检查同名 Skill；不要直接覆盖已有安装。
+请按 [中文 README 安装说明](https://github.com/nf2huochao/AI-DG/blob/v0.1.1/README.md#安装方式--installation) 操作，或将其中的一句话复制给 Codex。安装前检查同名 Skill；不要直接覆盖已有安装。
 
-完整版本差异见 [CHANGELOG.md](https://github.com/nf2huochao/AI-Dev-Governance/blob/v0.1.1/CHANGELOG.md)。问题与建议请通过 [GitHub Issues](https://github.com/nf2huochao/AI-Dev-Governance/issues) 反馈，提交前请脱敏。
+完整版本差异见 [CHANGELOG.md](https://github.com/nf2huochao/AI-DG/blob/v0.1.1/CHANGELOG.md)。问题与建议请通过 [GitHub Issues](https://github.com/nf2huochao/AI-DG/issues) 反馈，提交前请脱敏。

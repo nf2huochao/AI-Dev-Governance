@@ -24,7 +24,7 @@
 
 ## Validation boundary
 
-Windows PowerShell 5.1 and PowerShell 7.6.5 each passed all 19 regression files. New reliability scenarios passed 13/13, recovery 8/8, and user journey 11/11. Skill metadata and diff checks also passed. See [the validation record](https://github.com/nf2huochao/AI-Dev-Governance/blob/v0.1.3/docs/V0.1.3-VALIDATION.md).
+Windows PowerShell 5.1 and PowerShell 7.6.5 each passed all 19 regression files. New reliability scenarios passed 13/13, recovery 8/8, and user journey 11/11. Skill metadata and diff checks also passed. See [the validation record](https://github.com/nf2huochao/AI-DG/blob/v0.1.3/docs/V0.1.3-VALIDATION.md).
 
 Windows PowerShell 5.1 和 PowerShell 7.6.5 的完整回归各 19/19 通过；新增可靠性场景 13/13、恢复 8/8、用户路径 11/11 通过。隔离 CLI 实测因环境政策无法读取目标 Skill，未计为调用成功。
 

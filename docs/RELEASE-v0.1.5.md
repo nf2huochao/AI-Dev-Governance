@@ -11,6 +11,6 @@ Windows PowerShell 5.1 和 PowerShell 7.6.5 的完整回归各 20/20 通过，�
 
 安装时可将这句话复制给 Codex：
 
-> 请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v0.1.5 安装 ai-dev-governance。先检查同名安装及来源，不要直接覆盖；已有项目先只读比对规则，不重建角色或改写历史。
+> 请从 https://github.com/nf2huochao/AI-DG 的 v0.1.5 安装 ai-dev-governance。先检查同名安装及来源，不要直接覆盖；已有项目先只读比对规则，不重建角色或改写历史。
 
 This public beta adds a whole-thread offline send/yield audit, a project-specific External Advisor connection request, and lighter evidence-first watchdog checks. It does not authenticate platform records or automatically migrate running teams. Real multi-chat and MCP behavior still require direct verification.

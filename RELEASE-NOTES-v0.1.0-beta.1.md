@@ -32,4 +32,4 @@
 
 ## 反馈
 
-请使用 [GitHub Issues](https://github.com/nf2huochao/AI-Dev-Governance/issues)，提交前务必脱敏。
+请使用 [GitHub Issues](https://github.com/nf2huochao/AI-DG/issues)，提交前务必脱敏。

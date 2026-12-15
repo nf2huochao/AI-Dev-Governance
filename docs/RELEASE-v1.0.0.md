@@ -17,10 +17,10 @@
 
 ## 安装与升级
 
-[下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.0/ai-dev-governance-v1.0.0.zip)，或在 Codex 发送下方指令。
+[下载运行包](https://github.com/nf2huochao/AI-DG/releases/download/v1.0.0/ai-dev-governance-v1.0.0.zip)，或在 Codex 发送下方指令。
 
 ```text
-请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v1.0.0 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
+请从 https://github.com/nf2huochao/AI-DG 的 v1.0.0 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
 ```
 
 旧项目不会自动迁移。请保留已有角色、批准和日志，在任务交接结束后核对规则。升级前把旧安装备份到技能扫描目录之外。
@@ -32,7 +32,7 @@ Type `$AIDG` in uppercase. The skill picker label is **AI开发治理局**. The 
 Prompt Pioneer can produce a standalone prompt without creating a project. Team mode reuses confirmed answers and links the agreed result to dispatch, handoff and review. Project memory records sources and revisions so a changed rule can flag work that depends on it. Untracked older work needs manual inspection. The approval checks distinguish examples from actual summary markers, and a blank criterion can no longer consume the next line.
 
 ```text
-Install AI Dev Governance (AIDG) from tag v1.0.0 at https://github.com/nf2huochao/AI-Dev-Governance using scripts/install-local-skill.ps1. Check for both AIDG and the old name ai-dev-governance. If found, stop and explain its location and backup options. Do not overwrite it or migrate any projects. Tell me how to invoke it in a new chat.
+Install AI Dev Governance (AIDG) from tag v1.0.0 at https://github.com/nf2huochao/AI-DG using scripts/install-local-skill.ps1. Check for both AIDG and the old name ai-dev-governance. If found, stop and explain its location and backup options. Do not overwrite it or migrate any projects. Tell me how to invoke it in a new chat.
 ```
 
 Back up any previous installation outside the discovery directories. Existing teams retain their own policies and history. Compare versions at a task boundary before migrating.

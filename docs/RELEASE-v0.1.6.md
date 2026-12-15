@@ -24,7 +24,7 @@ PowerShell 7.6.9 完整回归 20/20 通过；Windows PowerShell 5.1 完整复跑
 
 将这句话复制给 Codex：
 
-> 请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v0.1.6 安装 ai-dev-governance。先检查同名安装和实际来源，已有版本先按获批方案备份，不直接覆盖；现役项目只读比对，不重建角色、不改写历史。
+> 请从 https://github.com/nf2huochao/AI-DG 的 v0.1.6 安装 ai-dev-governance。先检查同名安装和实际来源，已有版本先按获批方案备份，不直接覆盖；现役项目只读比对，不重建角色、不改写历史。
 
 ## English
 

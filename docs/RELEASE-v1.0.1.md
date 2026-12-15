@@ -14,10 +14,10 @@
 
 ## 安装与升级
 
-[下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.1/ai-dev-governance-v1.0.1.zip)，或把以下内容复制给 Codex。
+[下载运行包](https://github.com/nf2huochao/AI-DG/releases/download/v1.0.1/ai-dev-governance-v1.0.1.zip)，或把以下内容复制给 Codex。
 
 ```text
-请从 https://github.com/nf2huochao/AI-Dev-Governance 的 v1.0.1 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
+请从 https://github.com/nf2huochao/AI-DG 的 v1.0.1 标签安装 AI开发治理局（AIDG），用仓库的 scripts/install-local-skill.ps1 安装运行文件。先检查 AIDG 和旧名 ai-dev-governance，已有版本就停下告诉我来源和备份方案，不要覆盖或迁移项目。完成后告诉我如何在新对话调用。
 ```
 
 在新对话中输入 `$AIDG`。找不到时重启 Codex。已有项目先在任务边界对照版本和备份，不自动迁移、不回填旧指纹。对缺少复核范围的旧记录需回到原始证据。大写命令可能不兼容严格要求小写名称的工具。
@@ -27,7 +27,7 @@
 Trace decisions to their sources, stop using a withdrawn lesson and record when a failed approach is worth retrying. Rechecks now track the specific inputs they cover. The writer fingerprints new contracts, handoffs, reviews and final evidence. Recovery distinguishes historical bindings from current targets. Old records are preserved without inventing verification.
 
 ```text
-Install AI Dev Governance (AIDG) from tag v1.0.1 at https://github.com/nf2huochao/AI-Dev-Governance using scripts/install-local-skill.ps1. Check for both AIDG and ai-dev-governance. If either exists, stop and explain backup options. Do not overwrite installations or migrate projects.
+Install AI Dev Governance (AIDG) from tag v1.0.1 at https://github.com/nf2huochao/AI-DG using scripts/install-local-skill.ps1. Check for both AIDG and ai-dev-governance. If either exists, stop and explain backup options. Do not overwrite installations or migrate projects.
 ```
 
 Invoke `$AIDG` in a new Codex chat. Restart Codex if needed. Strict lowercase-only tools may reject this name.
