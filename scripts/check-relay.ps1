@@ -4,7 +4,9 @@ param(
     [string]$ProjectPath = (Get-Location).Path,
     [switch]$Strict,
     # Prospective history for the append writer; never a stored-log attestation.
-    [AllowEmptyCollection()][string[]]$EventLines
+    [AllowEmptyCollection()][string[]]$EventLines,
+    # Only the writer asks for fingerprints of the final prospective event.
+    [hashtable]$QualityReceipt
 )
 
 $ErrorActionPreference = 'Stop'
@@ -91,6 +93,8 @@ $parkedTasks = @{}
 # original dispatch with the latest handoff and the planner's actual PASS record.
 $outcome=$null
 $outcomeLinkedTasks=0
+$criterionTasks=0
+. (Join-Path $PSScriptRoot 'review-evidence.ps1')
 function Get-OutcomeValue($Text,$Name) {
     $value=Get-RoleMapField $Text $Name
     if (!(Test-ConcreteRoleIdentity $value)) { throw "OUTCOME_FIELD_REQUIRED: $Name" }
@@ -267,18 +271,29 @@ foreach ($event in $history) {
         Require-Text $event 'thread_id' $count
         Require-Text $event 'schema_version' $count
         Check-Reference $event 'evidence_ref' $count
+        $receipt=$null
+        if ($count -eq $history.Count -and $PSBoundParameters.ContainsKey('EventLines')) { $receipt=$QualityReceipt }
         if ($state -eq 'DISPATCH') {
             $taskText=Check-Reference $event 'contract_ref' $count -TaskArtifact -ReturnText
             $outcome=Read-OutcomeContract $event $taskText
+            $criteria=Read-ReviewCriteria $project $event $taskText $outcome $receipt
             $handoffText=$null
+            $reviewEvent=$null
         }
         if ($state -eq 'HANDOFF') {
+            $handoffEvent=$event
             $handoffText=Check-Reference $event 'handoff_ref' $count -TaskArtifact -ReturnText
         }
         if ($state -in @('REVIEW','PASS','REWORK')) {
             if ($state -eq 'REVIEW') { $reviewDecision=$null }
             $reviewText=Check-Reference $event 'review_ref' $count -TaskArtifact -ReturnText
-            if ($state -eq 'REVIEW') { $reviewDecision=Get-RoleMapField $reviewText 'Decision' }
+            if ($state -eq 'REVIEW') {
+                $reviewEvent=$event
+                $reviewDecision=Get-RoleMapField $reviewText 'Decision'
+                if ($criteria -and $reviewDecision -eq 'PASS') {
+                    Confirm-CriterionEvidence $project $event $reviewText $handoffEvent $handoffText $outcome $criteria $receipt
+                }
+            }
         }
         if ($state -in @('DISPATCH','HANDOFF')) {
             $targetId = if ($state -eq 'DISPATCH') { 'BUILD_EXECUTOR' } else { 'MISSION_PLANNER' }
@@ -356,6 +371,11 @@ foreach ($event in $history) {
     }
 
     if ($state -eq 'PASS') {
+        if ($criteria) {
+            if ($reviewDecision -ne 'PASS' -or $reviewEvent.review_ref -cne $event.review_ref -or
+                $reviewEvent.thread_id -cne $event.thread_id) { throw 'QUALITY_REVIEW_MISMATCH' }
+            $criterionTasks++
+        }
         if ($outcome) {
             Confirm-OutcomeLinks $outcome $handoffText $reviewText
             $outcomeLinkedTasks++
@@ -379,4 +399,4 @@ if ($formalCount -eq 0) {
 $completion = if ($previous -eq 'PASS' -and -not $parkedTasks.Count) { 'true' } else { 'false' }
 $waiting = if ($previous -eq 'DISPATCH') { '; runtime_state=WAITING_ACK' } else { '' }
 $evidenceStatus = if ($legacyFormalEvents -eq 0) { 'LOCAL_LINKS_VALID' } else { 'LEGACY_EVIDENCE_GAP' }
-Write-Output "Relay validation: PASS (structure valid; events=$count; formal_events=$formalCount; completed_tasks=0; declared_tasks=$completedTasks; evidence_linked_tasks=$evidenceLinkedTasks; outcome_linked_tasks=$outcomeLinkedTasks; pending_parked_tasks=$($parkedTasks.Count); evidence_status=$evidenceStatus; platform_attestation=false; final_state=$previous; structural_completion=$completion$waiting; validation_source=$validationSource)"
+Write-Output "Relay validation: PASS (structure valid; events=$count; formal_events=$formalCount; completed_tasks=0; declared_tasks=$completedTasks; evidence_linked_tasks=$evidenceLinkedTasks; outcome_linked_tasks=$outcomeLinkedTasks; criterion_reviewed_tasks=$criterionTasks; without_criterion_review=$($completedTasks-$criterionTasks); pending_parked_tasks=$($parkedTasks.Count); evidence_status=$evidenceStatus; platform_attestation=false; final_state=$previous; structural_completion=$completion$waiting; validation_source=$validationSource)"

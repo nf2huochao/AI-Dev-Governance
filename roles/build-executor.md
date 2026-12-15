@@ -116,3 +116,7 @@ Next Expected Action:
 8. 基础通信通过后，等待 Mission Planner 的正式 TASK。
 
 已有项目再次调用 Skill 时先读当前 TASK 与接力记录；不重新发送初始化 ACK。恢复握手只响应明确的 `RECOVERY_HELLO`，使用对应的 `RECOVERY_ACK` 和原执行标识。
+
+## 独立质量治理 · V1.1.0
+
+逐项验收任务在 HANDOFF 写 `Build Ref`，交出本次版本、复现步骤、逐项原始输出和已知失败。返工采用新文件名，保留旧样本。不得代填司策令的评审、反例结论或用户意见。

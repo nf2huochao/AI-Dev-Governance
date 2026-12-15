@@ -225,3 +225,7 @@ DISPATCH、HANDOFF、Mission 或恢复消息成功发送后：保存原始参数
 - 只有确实丢失的司策令或执造者才能按恢复规则换绑，先在任务边界保存旧身份和原始证据，核实新建返回、权限与目标，再更新角色表。天枢核沿用原对话。保留原始创建与握手历史。
 - 将 `ROLE_THREAD_REBOUND` 作为独立控制事件记录。除通用字段，填写原 `old_thread_id`、`old_target_handle`、新 `thread_id`、`target_handle`、项目内 `evidence_ref` 和接下来单独使用的 `recovery_execution_id`。随后用该恢复执行号记录真实的单次 ROLE_THREAD_CREATED 及两组 RECOVERY_HELLO / RECOVERY_ACK。缺失证据时保持阻断，不用重复创建补记录。
 - 历史事件按当时绑定核对。新接力前还要运行 `check-bootstrap.ps1 -Mode Recovery` 并核实真实平台记录、角色连续性、送达和唤醒。不能只凭本地换绑记录放行。
+
+## 独立质量治理 · V1.1.0
+
+新任务按 [验收协议](review-protocol.md) 在 DISPATCH 合同选择 `PER_CRITERION`。写入器自动生成 `quality_hashes`，由校验器回放核对。PASS 必须沿用该轮通过评审的线程和 review_ref。`criterion_reviewed_tasks` 和 `without_criterion_review` 区分两条路径的声明通过数，均不证明真实业务完成。

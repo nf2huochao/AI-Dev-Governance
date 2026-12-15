@@ -29,7 +29,7 @@ function Stable($value){
     '{'+($pairs -join ',')+'}'
 }
 # These fields are derived locally. Never import an asserted fingerprint or coverage.
-$derived=@('artifact_sha256','result_sha256','covered_memory_ids')
+$derived=@('artifact_sha256','result_sha256','covered_memory_ids','quality_hashes')
 foreach ($name in $derived) {
     if ($event.PSObject.Properties.Name -contains $name) { throw "RELAY_RESERVED_FIELD: $name" }
 }
@@ -57,7 +57,9 @@ try{
     }
     if($actualHash -ne $ExpectedLogHash){throw 'RELAY_LOG_CHANGED: re-read once at the next legitimate event; do not blindly retry'}
     $prospective=@($lines)+@($serialized)
-    $null=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project -EventLines $prospective
+    $quality=@{}
+    $null=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project -EventLines $prospective -QualityReceipt $quality
+    if ($quality.Count) { $event | Add-Member quality_hashes $quality }
     # Do not reinterpret a historical PASS. Check evidence currency on new actions only.
     if ($event.event -in @('DISPATCH','PASS','MISSION_COMPLETE')) {
         . (Join-Path $PSScriptRoot 'project-context.ps1')

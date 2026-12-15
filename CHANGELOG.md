@@ -1,5 +1,15 @@
 # 更新说明 / Changelog
 
+## v1.1.0 · 2026-12-16（公开测试）
+
+[发行说明 / Release notes](docs/RELEASE-v1.1.0.md) · [下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.1.0/ai-dev-governance-v1.1.0.zip) · [与 v1.0.1 比较](https://github.com/nf2huochao/AI-Dev-Governance/compare/v1.0.1...v1.1.0)
+
+- 关键任务先约定逐项验收标准。评审要匹配当前交接、交付版本和验收对话，逐项给出观测结果与反例检查。
+- 精确文本由脚本对照原始输出。专业判断要说明理由，用户验收要保留反馈来源。脚本不能认证意见、身份或授权。
+- 写入时记录要求与证据的文件指纹，回放时检查变动。保留简单任务的短流程及历史记录，单独统计逐项验收覆盖数。
+
+Per-criterion review links expectations to the current handoff, build and raw evidence. Exact text can be checked automatically. Human judgment and platform identity still require independent verification.
+
 ## v1.0.1 · 2026-12-14（公开测试）
 
 [发行说明 / Release notes](docs/RELEASE-v1.0.1.md) · [下载运行包](https://github.com/nf2huochao/AI-Dev-Governance/releases/download/v1.0.1/ai-dev-governance-v1.0.1.zip) · [与 v1.0.0 比较](https://github.com/nf2huochao/AI-Dev-Governance/compare/v1.0.0...v1.0.1)

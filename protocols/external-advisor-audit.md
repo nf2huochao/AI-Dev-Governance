@@ -127,3 +127,7 @@ Advisory 是独立建议，不是自动派发 TASK，不是自动修改架构，
 即使 Core Architect、Mission Planner 和 Build Executor 均报告 PASS，External Advisor 仍必须检查真实工程状态。若真实入口无法运行、真实依赖未接通或只有测试替身通过，审查结论必须是 `DISPROVED` 或 `PARTIALLY VERIFIED`，并提供 Counter Evidence 和 Root Cause。
 
 这类发现应交给 Core Architect 和 Human Governor；External Advisor 不直接进入普通接力替他们修复。
+
+## 独立质量治理 · V1.1.0
+
+独立复核时先拿获批要求和对应版本原件，记录预期与反例，再对照团队结论。检查关键条件是否被遗漏、缩窄或拿其他版本替代。列明复现结果、未核实项和异议，交回天枢核。不得自行扩权或代签用户反馈。

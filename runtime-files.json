@@ -1,5 +1,5 @@
 {
-  "package_version": "1.0.1",
+  "package_version": "1.1.0",
   "files": [
     "SKILL.md",
     "LICENSE",
@@ -35,6 +35,7 @@
     "scripts/add-project-memory.ps1",
     "scripts/project-memory.ps1",
     "scripts/project-evidence.ps1",
+    "scripts/review-evidence.ps1",
     "scripts/project-context.ps1",
     "scripts/project-planning.ps1",
     "protocols/project-memory.md",
