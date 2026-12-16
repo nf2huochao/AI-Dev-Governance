@@ -1,5 +1,15 @@
 # 更新说明 / Changelog
 
+## 未发布 / Unreleased
+
+### 持续并行开发 / Parallel work across tasks
+
+- 在明确授权的项目内复用空闲执行者，支持单次或持续授权，以及人数上限、模型和推理档。返修优先交回原作者。
+- 分批交审时继续处理独立工作。检查文件占用、依赖和重复派发。中断恢复时先核对未确认的发送和待审项。
+- 本地 PowerShell 已验证续派和返修。真实 Codex 子智能体的派发与唤醒仍待验证。详见[持续并行协议](protocols/rolling-work.md)。
+
+With explicit permission, reuse idle workers within a project, cap the team size and configure the model and reasoning effort. Independent work can continue during review. The scheduler checks file ownership, dependencies and duplicate assignments, prioritizes the original author for fixes, and flags unconfirmed sends on recovery. Local PowerShell tests cover reassignment and rework. Live Codex subagent dispatch and wake-up remain unverified.
+
 ## 2026-12-16 · 仓库更名 / Repository rename
 
 仓库已更名为 [AI-DG](https://github.com/nf2huochao/AI-DG)。调用名 $AIDG 和已发布的安装包保持不变，无需重装。

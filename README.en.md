@@ -91,6 +91,12 @@ After checking the goal, exclusions and acceptance criteria, you can say “I ap
 
 You retain authority over direction and high-risk actions. The executor is the only regular writer of application code and cannot approve its own work. The advisor stays out of routine dispatch. You may use Claude Code or Gemini CLI with verified read-only permissions, or connect an advisor through MCP. Third-party tools may send content to their providers. Check your sharing boundaries first. See the [advisor guide in Chinese](docs/MCP-EXTERNAL-ADVISOR-SETUP.zh-CN.md).
 
+### Can work continue while a change is under review?
+
+**Preview on the main branch. The v1.1.0 package does not include this feature.** Once an import change is ready for review, an idle worker can take on an independent export change. If the import change needs a fix, its original author gets priority. The planner reviews each batch and the lead executor merges and retests the changes.
+
+[Parallel work across tasks](protocols/rolling-work.md) is off by default. You can authorize it for one task or explicitly allow reuse within this project, with a worker limit, model and reasoning effort. No extra workers are assigned without independent work. Actual dispatch and wake-up depend on the host platform.
+
 ### How a task ends
 
 The planner defines scope, required evidence and a stopping condition. The executor acknowledges receipt, works independently and hands over changes and observed results. The planner checks the evidence and chooses **pass, rework, block or escalate**. When the goal is met, the architect reviews the phase requirements. Passing one task does not establish product readiness.
