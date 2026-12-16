@@ -6,7 +6,9 @@ param(
     # Prospective history for the append writer; never a stored-log attestation.
     [AllowEmptyCollection()][string[]]$EventLines,
     # Only the writer asks for fingerprints of the final prospective event.
-    [hashtable]$QualityReceipt
+    [hashtable]$QualityReceipt,
+    [hashtable]$WorkAdvice,
+    [switch]$RollingStatus
 )
 
 $ErrorActionPreference = 'Stop'
@@ -74,6 +76,8 @@ function Check-Reference($Event, [string]$Property, [int]$Number, [switch]$TaskA
     if ($ReturnText) { return $text }
 }
 
+. (Join-Path $PSScriptRoot 'rolling-work.ps1')
+$pool=New-RollingState
 $previous = $null
 $active = $null
 $count = 0
@@ -218,6 +222,11 @@ foreach ($event in $history) {
 
     if ([string]$event.event -in $controlEvents) {
         foreach ($field in @('execution_id','role_id','thread_id','evidence')) { Require-Text $event $field $count }
+        if ($event.event -eq 'WORK_LINE') {
+            $receipt=$null
+            if ($count -eq $history.Count -and $PSBoundParameters.ContainsKey('EventLines')) { $receipt=$QualityReceipt }
+            Update-WorkLine $pool $event $bindings $active $previous $registry $project $receipt
+        }
         if ($event.event -eq 'MISSION_COMPLETE') {
             if ($previous -ne 'PASS' -or $event.role_id -ne 'MISSION_PLANNER' -or $event.mission_id -ne $active.MissionId -or $closedMissions.ContainsKey([string]$event.mission_id)) { throw 'MISSION_COMPLETION_INVALID: completion requires the current reviewed PASS and a unique Planner report' }
             if (-not $registry) { throw 'MISSION_COMPLETION_REQUIRES_ROLE_MAP' }
@@ -254,6 +263,9 @@ foreach ($event in $history) {
     }
 
     $state = [string]$event.status
+    if ($state -in 'DISPATCH','HANDOFF' -and @($pool.Lines.Values | Where-Object state -notin 'SERIAL','MERGED').Count) {
+        throw 'LINE_WORK_OUTSTANDING'
+    }
     if ($state -notin $validTransitions.Keys) { throw "Unknown relay state '$state' at event $count" }
     if ([string]$event.event -ne $state) { throw "EVENT_STATUS_MISMATCH: event=$($event.event), status=$state at event $count" }
     if ($actorRules[$state] -notcontains [string]$event.actor) { throw "Invalid actor '$($event.actor)' for state '$state' at event $count" }
@@ -275,6 +287,7 @@ foreach ($event in $history) {
         if ($count -eq $history.Count -and $PSBoundParameters.ContainsKey('EventLines')) { $receipt=$QualityReceipt }
         if ($state -eq 'DISPATCH') {
             $taskText=Check-Reference $event 'contract_ref' $count -TaskArtifact -ReturnText
+            Set-WorkQueue $pool $taskText $event
             $outcome=Read-OutcomeContract $event $taskText
             $criteria=Read-ReviewCriteria $project $event $taskText $outcome $receipt
             $handoffText=$null
@@ -384,9 +397,18 @@ foreach ($event in $history) {
         $completedTasks++; $closedTasks[$context.TaskId] = $true
         if ($strictMode) { $evidenceLinkedTasks++ }
     }
+    if ($state -eq 'WORKING') { $pool.FormalRepair=($previous -eq 'REWORK') }
     $previous = $state
 }
 
+# Only the writer receives this advice. It reports it after a successful append, never on dedup/preview.
+if ($null -ne $WorkAdvice -and $pool.Lines.Count -and $previous -eq 'WORKING' -and !$recovering) {
+    $WorkAdvice.next=Get-NextLine $pool
+}
+if ($RollingStatus) {
+    Get-RollingStatus $pool $previous $recovering
+    return
+}
 if ($count -eq 0) {
     Write-Output "Relay validation: PASS (empty initial log; no formal relay or control event has occurred; validation_source=$validationSource)"
     return

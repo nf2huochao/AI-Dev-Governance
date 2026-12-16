@@ -106,3 +106,20 @@ function Get-ProjectContext($Project,$Events,$State,$Role,$Limit,$MemoryId) {
     })
     return $context
 }
+
+# Read the current snapshot, not task IDs mentioned in its historical sections.
+# Legacy prose is only a candidate for reconciliation, never authenticated state.
+function Read-TaskSnapshot([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return }
+    $text = [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8)
+    $text=($text -split '(?m)^##\s',2)[0]
+    $fields = [regex]::Matches($text, '(?im)^\s*(?:-\s*)?(?:Current Task|TASK_ID)\s*:\s*`?([^`\r\n]+)')
+    $ids = @($fields | ForEach-Object { $_.Groups[1].Value.Trim() } | Where-Object { Test-ConcreteRoleIdentity $_ } | Select-Object -Unique)
+    $format = 'explicit_field'
+    if (-not $fields.Count) {
+        $first = @($text -split '\r?\n' | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' } | Select-Object -First 1)
+        $ids = @([regex]::Matches(($first -join ''), '\b(?:TASK-\d+|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-T\d+)\b') | ForEach-Object Value | Select-Object -Unique)
+        $format = 'legacy_first_line'
+    }
+    [pscustomobject]@{file=(Split-Path -Leaf $Path);task_ids=@($ids);format=$format;authenticated=$false}
+}

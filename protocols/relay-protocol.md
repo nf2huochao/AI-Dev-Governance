@@ -111,6 +111,8 @@ Why now:
 Scope:
 Out of Scope:
 Dependencies:
+Parallel Grant: OFF
+Work Queue JSON:
 MEMORY_REFS:
 Acceptance Criteria:
 Required Delivery Level:
@@ -229,3 +231,7 @@ DISPATCH、HANDOFF、Mission 或恢复消息成功发送后：保存原始参数
 ## 独立质量治理 · V1.1.0
 
 新任务按 [验收协议](review-protocol.md) 在 DISPATCH 合同选择 `PER_CRITERION`。写入器自动生成 `quality_hashes`，由校验器回放核对。PASS 必须沿用该轮通过评审的线程和 review_ref。`criterion_reviewed_tasks` 和 `without_criterion_review` 区分两条路径的声明通过数，均不证明真实业务完成。
+
+## 持续并行开发
+
+合同内 Parallel Grant 默认 OFF，获批后与 Work Queue JSON 同用。WORK_LINE 只记录项目授权和同一主任务内的分线，不改变正式接力状态。每个真实返回事件都检查续派，不通过重复 DISPATCH、ACK 或提前 HANDOFF 来分批交审。 见[持续并行协议](rolling-work.md)。

@@ -23,22 +23,7 @@ if ($PromptOnly -or $PlanningIntent -eq 'PromptOnly') {
 }
 if ([string]::IsNullOrWhiteSpace($ProjectPath)) { throw 'PROJECT_PATH_REQUIRED' }
 . (Join-Path $PSScriptRoot 'role-map-parser.ps1')
-# Read the current snapshot, not task IDs mentioned in its historical sections.
-# Legacy prose is only a candidate for reconciliation, never authenticated state.
-function Read-TaskSnapshot([string]$Path) {
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return }
-    $text = [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8)
-    $text=($text -split '(?m)^##\s',2)[0]
-    $fields = [regex]::Matches($text, '(?im)^\s*(?:-\s*)?(?:Current Task|TASK_ID)\s*:\s*`?([^`\r\n]+)')
-    $ids = @($fields | ForEach-Object { $_.Groups[1].Value.Trim() } | Where-Object { Test-ConcreteRoleIdentity $_ } | Select-Object -Unique)
-    $format = 'explicit_field'
-    if (-not $fields.Count) {
-        $first = @($text -split '\r?\n' | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' } | Select-Object -First 1)
-        $ids = @([regex]::Matches(($first -join ''), '\b(?:TASK-\d+|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-T\d+)\b') | ForEach-Object Value | Select-Object -Unique)
-        $format = 'legacy_first_line'
-    }
-    [pscustomobject]@{file=(Split-Path -Leaf $Path);task_ids=@($ids);format=$format;authenticated=$false}
-}
+. (Join-Path $PSScriptRoot 'project-context.ps1')
 $registry=$null; $events=@()
 $result = [ordered]@{stage='CONFIRM_WORKSPACE'; structure='NOT_CHECKED'; may_start_mission=$false; next_action='请确认要使用的独立项目文件夹。'; diagnostic=$null}
 try {
@@ -141,7 +126,11 @@ try {
                                 $result.next_action='已有人工外审替代记录和开发上下文。由天枢核定位原始人类批准、适用范围及外参师材料，再决定如何接续当前任务；不重走初始化、不把人工外审当 MCP 通过，文件不能自行授权。'
                             }
                             try{
-                                $null=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project
+                                if ($events.event -contains 'WORK_LINE') {
+                                    $result['rolling_work']=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project -RollingStatus | ConvertFrom-Json
+                                } else {
+                                    $null=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project
+                                }
                             }catch{
                                 $result.stage='REPAIR_RELAY';$result.structure='INVALID'
                                 $result['next_owner']='MISSION_PLANNER'
@@ -186,7 +175,6 @@ if ($result.Contains('task_snapshots')) {
 # The projection cannot resolve a conflicting snapshot, grant approval or mask a relay error.
 if ($registry -and $result.structure -ne 'INVALID') {
     try {
-        . (Join-Path $PSScriptRoot 'project-context.ps1')
         $result['memory']=Get-ProjectContext $project $events $result $Role $ContextLimit $MemoryId
         $m=$result.memory
         if ($result.stage -in @('RESUME_RELAY','RESUME_PROJECT','REVIEW_MISSION')) {
@@ -238,6 +226,14 @@ try {
 }
 if ($result.Contains('policy') -and $result.policy.status -ne 'MATCH') {
     $result.next_action += ' 请在任务边界核对规则版本差异，保留已有角色与历史；不要直接覆盖。'
+}
+if ($result.Contains('rolling_work')) {
+    if ($result.stage -ne 'RESUME_RELAY' -or $result.structure -ne 'VALID' -or $result.installation.conflict) {
+        $result.rolling_work.next=$null
+        $result.rolling_work.ready_to_refill=$false
+    } elseif ($result.rolling_work.lines.Count -and $result.relay_status -eq 'WORKING') {
+        $result.next_action+=' 先核对在途预留、真实授权、待审和文件归属；确认可领时优先复用原空闲执行者，不重发。'
+    }
 }
 if ($AsJson) { $result | ConvertTo-Json -Depth 10 } else {
     Write-Output $result.next_action

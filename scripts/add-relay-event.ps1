@@ -29,7 +29,7 @@ function Stable($value){
     '{'+($pairs -join ',')+'}'
 }
 # These fields are derived locally. Never import an asserted fingerprint or coverage.
-$derived=@('artifact_sha256','result_sha256','covered_memory_ids','quality_hashes')
+$derived=@('artifact_sha256','result_sha256','covered_memory_ids','quality_hashes','line_sha256')
 foreach ($name in $derived) {
     if ($event.PSObject.Properties.Name -contains $name) { throw "RELAY_RESERVED_FIELD: $name" }
 }
@@ -58,18 +58,29 @@ try{
     if($actualHash -ne $ExpectedLogHash){throw 'RELAY_LOG_CHANGED: re-read once at the next legitimate event; do not blindly retry'}
     $prospective=@($lines)+@($serialized)
     $quality=@{}
-    $null=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project -EventLines $prospective -QualityReceipt $quality
-    if ($quality.Count) { $event | Add-Member quality_hashes $quality }
+    $advice=@{}
+    $null=& (Join-Path $PSScriptRoot 'check-relay.ps1') -ProjectPath $project -EventLines $prospective -QualityReceipt $quality -WorkAdvice $advice
+    if ($event.event -eq 'WORK_LINE') {
+        $event | Add-Member line_sha256 $quality.line_sha256
+    } elseif ($quality.Count) { $event | Add-Member quality_hashes $quality }
     # Do not reinterpret a historical PASS. Check evidence currency on new actions only.
-    if ($event.event -in @('DISPATCH','PASS','MISSION_COMPLETE')) {
+    $reserve=($event.event -eq 'WORK_LINE' -and $event.action -eq 'RESERVE')
+    if ($reserve -or $event.event -in @('DISPATCH','PASS','MISSION_COMPLETE')) {
         . (Join-Path $PSScriptRoot 'project-context.ps1')
-        if ($event.event -eq 'DISPATCH') {
+        if ($reserve -or $event.event -eq 'DISPATCH') {
             $mission=Read-CurrentFields (Join-Path $project '.ai-governance/CURRENT_MISSION.md') @('Mission ID','User Outcome')
             if ($mission.mission_id -and $mission.mission_id -ne $event.mission_id) { throw 'CURRENT_MISSION_MISMATCH' }
-            if ($mission.user_outcome -and !$event.outcome_id) { throw 'MISSION_OUTCOME_REQUIRED: include outcome_id and required_delivery_level' }
+            if (!$reserve -and $mission.user_outcome -and !$event.outcome_id) { throw 'MISSION_OUTCOME_REQUIRED: include outcome_id and required_delivery_level' }
         }
         $index=Read-ProjectMemory -Project $project
         $impact=Get-MemoryImpact $index ($records + @($event)) $event
+        if ($reserve) {
+            if ($impact.Affected.ContainsKey($event.task_id)) { throw 'MEMORY_BASIS_INACTIVE: work line' }
+            foreach ($name in 'CURRENT_TASK.md','RELAY_STATE.md') {
+                $snap=Read-TaskSnapshot (Join-Path $project ".ai-governance/$name")
+                if ($snap -and @($snap.task_ids | Where-Object { $_ -ne $event.task_id }).Count) { throw 'LINE_SNAPSHOT_CONFLICT' }
+            }
+        }
         if ($impact.Coverage.Count) { $event | Add-Member covered_memory_ids $impact.Coverage }
     }
     $artifact=@{DISPATCH='contract_ref'; HANDOFF='handoff_ref'; REVIEW='review_ref'; PASS='review_ref'}[[string]$event.event]
@@ -96,6 +107,9 @@ try{
     $stream.Position=$originalLength;$appending=$true
     $stream.Write($addition,0,$addition.Length);$stream.Flush($true);$appending=$false
     Write-Output 'RELAY_EVENT_APPENDED: locally validated; original prefix preserved; platform_attestation=false'
+    if ($advice.next -and $event.event -in 'WORKING','WORK_LINE') {
+        Write-Output ('ROLLING_NEXT_CANDIDATE: '+($advice.next | ConvertTo-Json -Compress -Depth 5))
+    }
 }catch{
     if($stream -and $appending){
         try{$stream.SetLength($originalLength);$stream.Flush($true)}catch{throw 'APPEND_FAILED_RECOVERY_REQUIRED: do not retry or claim a complete event'}

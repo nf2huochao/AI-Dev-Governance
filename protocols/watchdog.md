@@ -104,3 +104,7 @@ Unaffected Work:
 - 已 PASS 的任务不能继续无边界扩张。
 - 已 CLOSED 的问题没有新证据不能重开。
 - NO-GO 路线不能通过换名称或换 TASK-ID 重新进入。
+
+## 持续并行开发
+
+每次真实巡检仅一次读取 check-relay.ps1 -RollingStatus。比对真实事件与 idle、next，识别有可领任务却未续派、已解除依赖、blocked 未恢复、pending_review 漏审及 pending_merge 积压。reconcile_send 先核实原回执，不盲目补发。只通知责任角色一次，随后 YIELD。无授权、无独立项或正常在途不催办。 见[持续并行协议](rolling-work.md)。

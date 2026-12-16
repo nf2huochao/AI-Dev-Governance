@@ -91,6 +91,8 @@ Why now:
 Scope:
 Out of Scope:
 Dependencies:
+Parallel Grant: OFF
+Work Queue JSON:
 MEMORY_REFS:
 Acceptance Criteria:
 Required Delivery Level:
@@ -137,3 +139,7 @@ PASS 后检查 Mission 剩余工作：有真实工作则继续派发；全部满
 ## 独立质量治理 · V1.1.0
 
 按 [验收协议](../protocols/review-protocol.md) 决定是否逐项验收。派发前独立读批准原文，列出必须成立的结果和可推翻它的反例。验收时先读原件或在授权范围内复现，再对照执造者结论。证据不符退回，缺权限记录阻断，标准有争议交天枢核。
+
+## 持续并行开发
+
+维护当前任务可执行队列、互斥文件所有权与依赖。合同默认 OFF；有明确持续授权时沿用项目授权编号，每个新 TASK 重列本轮范围。按原始回执归档预留和分批交审，每批独立审查，漏审先补，退修只指向原项。交审期间其他无依赖线继续，不必等全批。分线全部收束后再做正式验收。 见[持续并行协议](../protocols/rolling-work.md)。

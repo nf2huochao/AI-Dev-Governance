@@ -43,6 +43,8 @@
     "scripts/check-mcp-target.ps1",
     "scripts/get-advisor-connection-request.ps1",
     "scripts/check-relay.ps1",
+    "scripts/rolling-work.ps1",
+    "protocols/rolling-work.md",
     "scripts/check-role-bindings.ps1",
     "scripts/check-startup-readiness.ps1",
     "scripts/check-workspace.ps1",
