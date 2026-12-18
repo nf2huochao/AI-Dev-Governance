@@ -164,3 +164,5 @@ Criteria JSON: [{"id":"REOPEN","method":"EXACT_TEXT","expected":"note-42"}]
 ## 持续并行开发
 
 批次按 line_id 和本次 attempt_id 核对原件，验收结论只适用这次交付。司策令 ACCEPT 或 RETURN，主执造者负责 MERGE 和集成复测。分线通过不能替代主任务的 REVIEW、逐项验收和用户确认。 见[持续并行协议](rolling-work.md)。
+
+SOURCE_EXCERPT、COPY_RULES、SCALE_INTEGER 复用逐项验收；派发时锁定原始来源，评审时检查对应成果。 见[通用工作治理](../protocols/general-work.md)。

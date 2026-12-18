@@ -1,12 +1,16 @@
 ---
 name: AIDG
-description: Use when the user requests an AI Dev Governance team for a ChatGPT and Codex project, explicitly asks AI Dev Governance to refine a request or write a standalone prompt, or resumes an existing governed team's onboarding, task relay, independent review, or recovery. Not for ordinary coding or developing this Skill itself.
+description: Use when the user explicitly asks AIDG to check research, listing copy or quantity estimates, requests an AI Dev Governance team for a ChatGPT and Codex project, explicitly asks AI Dev Governance to refine a request or write a standalone prompt, or resumes an existing governed team's onboarding, task relay, independent review, or recovery. Not for ordinary coding or developing this Skill itself.
 ---
 
 # AI开发治理局 / AI Dev Governance
 
 帮助用户把规划、实现、验收与独立审查分开，保存可接力、可恢复的项目状态。
 **No AI supervises itself. / AI 无法自我监督。**
+
+## 非开发工作（仅用户明确请求 AIDG 时）
+
+调研、商品文案和数量测算按[通用工作治理](protocols/general-work.md)处理。已有项目先恢复，简单草稿不建团队，正式交付沿用独立验收。先核对来源和权限，再给结果、反例和待确认事项。用 scripts/check-work-draft.ps1 只读检查草稿，禁止把通过当作用户采纳或外发授权。
 
 ## 先判断当前场景
 

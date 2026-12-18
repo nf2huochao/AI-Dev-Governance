@@ -2,6 +2,16 @@
 
 ## 未发布 / Unreleased
 
+### v1.2.0 候选 · [通用工作治理 / General work](protocols/general-work.md)
+
+草稿只读核查，正式验收复用逐项证据与恢复机制。支持引文出处、文案约束和整数倍测算。真实使用反馈待核实。
+
+Read-only draft checks and formal criterion review now share source, copy and integer scaling checks. User acceptance remains pending.
+
+可通过 [草稿检查脚本](scripts/check-work-draft.ps1) 只读核对材料。[回归用例](tests/phase-12-general-work.ps1)覆盖来源被替换、禁用词、单位错误、退回纠正和记录回放。
+
+The [draft checker](scripts/check-work-draft.ps1) reads local files only. [Regression tests](tests/phase-12-general-work.ps1) cover source changes, prohibited phrases, unit mismatches, corrections and replay.
+
 ### 持续并行开发 / Parallel work across tasks
 
 - 在明确授权的项目内复用空闲执行者，支持单次或持续授权，以及人数上限、模型和推理档。返修优先交回原作者。

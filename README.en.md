@@ -97,6 +97,18 @@ You retain authority over direction and high-risk actions. The executor is the o
 
 [Parallel work across tasks](protocols/rolling-work.md) is off by default. You can authorize it for one task or explicitly allow reuse within this project, with a worker limit, model and reasoning effort. No extra workers are assigned without independent work. Actual dispatch and wake-up depend on the host platform.
 
+## Can I use AIDG for work beyond coding?
+
+**Main branch preview for v1.2.0.** The v1.1.0 download and installation commands above do not include this feature. With the source on main, give `$AIDG` your materials and describe what to check.
+
+| Work | Example request | What still needs judgment |
+| --- | --- | --- |
+| Market research | “Compare the quote, URL and access date in my report with the saved source.” | Source credibility and missing counterexamples |
+| Product copy | “Check the spec sheet. Include USB-C and flag any mention of waterproofing. Draft only.” | Misleading claims and suitability for publication |
+| Quantity estimates | “Recompute total bytes for 1,000 complete downloads of a 144,265-byte package.” | Whether the volume is realistic and retries matter |
+
+Draft checks need no team. In a formal review, the reviewer can trace each result to the source used for that delivery. A check cannot authorize publication or establish user acceptance. See [general work checks](protocols/general-work.md).
+
 ### How a task ends
 
 The planner defines scope, required evidence and a stopping condition. The executor acknowledges receipt, works independently and hands over changes and observed results. The planner checks the evidence and chooses **pass, rework, block or escalate**. When the goal is met, the architect reviews the phase requirements. Passing one task does not establish product readiness.

@@ -1,5 +1,7 @@
 # Helpers for the opt-in review path in check-relay.ps1.
 # Local evidence can disprove a claim. It cannot authenticate a reviewer or a user.
+. (Join-Path $PSScriptRoot 'work-checks.ps1')
+$workMethods=@('SOURCE_EXCERPT','COPY_RULES','SCALE_INTEGER')
 function Read-QualityFile($Project,$Event,$Receipt,[string]$Key,$Ref) {
     if ($Ref -isnot [string]) { throw "QUALITY_REFERENCE_REQUIRED: $Key" }
     $path=Resolve-ProjectEvidence $Project $Ref $Key
@@ -25,9 +27,10 @@ function Read-ReviewCriteria($Project,$Event,$Text,$Outcome,$Receipt) {
     foreach ($rule in ($raw | ConvertFrom-Json)) {
         if ($rule.id -isnot [string] -or $rule.id -notmatch '^[a-z0-9][a-z0-9_-]{0,47}$' -or
             $criteria.ContainsKey($rule.id) -or $rule.method -isnot [string] -or
-            $rule.method -notin @('EXACT_TEXT','REVIEW','USER') -or $rule.expected -isnot [string] -or !$rule.expected.Trim()) {
+            $rule.method -notin (@('EXACT_TEXT','REVIEW','USER')+$workMethods) -or $rule.expected -isnot [string] -or !$rule.expected.Trim()) {
             throw 'QUALITY_CRITERION_INVALID'
         }
+        if ($rule.method -in $workMethods) { Read-WorkBasis $Project $rule $Event $Receipt }
         $criteria[$rule.id]=$rule
     }
     if (!$criteria.Count) { throw 'QUALITY_CRITERIA_REQUIRED' }
@@ -78,6 +81,10 @@ function Confirm-CriterionEvidence($Project,$Event,$Text,$Handoff,$HandoffText,$
                 ![string]::Equals($actual,$row.observation,[StringComparison]::Ordinal)) { throw "QUALITY_EXPECTED_MISMATCH: $id" }
         } else {
             if ($row.reason -isnot [string] -or !$row.reason.Trim()) { throw "QUALITY_REASON_REQUIRED: $id" }
+            if ($rule.method -in $workMethods) {
+                Test-WorkOutput $rule $actual
+                if ($rule.method -eq 'SCALE_INTEGER' -and !$actual.Equals($row.observation)) { throw 'WORK_OBSERVATION_MISMATCH' }
+            }
             if ($rule.method -eq 'USER') {
                 if ($row.feedback_ref -isnot [string] -or !$row.feedback_ref.Trim()) { throw "QUALITY_USER_EVIDENCE_REQUIRED: $id" }
                 $null=Read-QualityFile $Project $Event $Receipt "feedback_$id" $row.feedback_ref
